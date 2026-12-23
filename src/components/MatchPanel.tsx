@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { formatUtcToIstDisplay } from "@/lib/time";
 import { BrandFooter, BrandLogo } from "./reveal/BrandChrome";
 import { EnvelopeReveal, type RevealedMatchData } from "./reveal/EnvelopeReveal";
+import { IstCountdown } from "./reveal/IstCountdown";
 import { SnowBackdrop } from "./reveal/SnowBackdrop";
 
 interface MeResponse {
@@ -79,7 +79,9 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
   const [wishlist, setWishlist] = useState("");
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [sharePayload, setSharePayload] = useState<{ title: string; text: string } | null>(null);
-  const [showProfileDrawer, setShowProfileDrawer] = useState(false);
+  const [showWishlistSheet, setShowWishlistSheet] = useState(false);
+  const [showProfileExtras, setShowProfileExtras] = useState(false);
+  const [savedBadge, setSavedBadge] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -109,7 +111,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     void loadMe();
   }, [loadMe]);
 
-  // Authorized match fetch — called strictly when user completes wax seal hold or clicks fallback
+  // Authorized match fetch — called strictly after user completes seal hold, shakes, or clicks fallback
   const requestMatch = useCallback(async (): Promise<RevealedMatchData | null> => {
     try {
       const res = await fetch("/api/match", { cache: "no-store" });
@@ -167,16 +169,17 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     }
   }, [loadMe]);
 
-  async function saveProfile(e: React.FormEvent) {
+  async function saveWishlist(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMessage(null);
+    setSavedBadge(false);
     try {
       const res = await fetch("/api/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
+          name: name.trim() || undefined,
           branch_year: branchYear.trim() || null,
           wishlist: wishlist.trim() || null,
           photo_data_url: photoDataUrl,
@@ -186,7 +189,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
       if (!res.ok) {
         setMessage(data.message ?? data.error ?? "Update failed.");
       } else {
-        setMessage("Profile saved.");
+        setSavedBadge(true);
         await loadMe();
       }
     } finally {
@@ -201,13 +204,15 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     setMessage("Zero-spoiler share text copied.");
   }
 
-  // Shared midnight stage shell
   const renderShell = (content: React.ReactNode) => (
     <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-night text-cream">
-      <SnowBackdrop count={34} />
+      <SnowBackdrop count={32} />
 
       <header className="relative z-20 mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-4 sm:pt-6">
-        <Link href="/" className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
+        <Link
+          href="/"
+          className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+        >
           <BrandLogo size="sm" />
         </Link>
         <nav className="flex items-center gap-3 text-xs font-medium text-cream/75">
@@ -252,7 +257,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
   if (!me) {
     return renderShell(
       <p className="font-display text-base tracking-wide text-cream/70">
-        Preparing your envelope…
+        Preparing your portal…
       </p>,
     );
   }
@@ -277,6 +282,23 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     );
   }
 
+  // Step 4D — Exact Pending screen copy when inactive
+  if (!me.participant.active) {
+    return renderShell(
+      <div className="flex w-full max-w-[340px] flex-col items-center gap-4 rounded-2xl border border-cream/15 bg-surface/82 px-6 py-9 text-center shadow-2xl backdrop-blur-xl">
+        <div
+          aria-hidden="true"
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-gold/40 bg-gold/10 text-gold"
+        >
+          <span className="font-display text-lg">XR</span>
+        </div>
+        <h1 className="font-display text-2xl font-medium leading-snug text-cream">
+          You&apos;re in. Waiting for the organizer to add you.
+        </h1>
+      </div>,
+    );
+  }
+
   const revealTimeMs = me.event?.reveal_at
     ? new Date(me.event.reveal_at).getTime()
     : null;
@@ -291,10 +313,163 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     me.participant.assignment_version > 0;
   const canEditProfile =
     me.event?.status === "open" && !me.event.wishlists_frozen;
+  const hasWishlist = Boolean(me.participant.wishlist?.trim());
+
+  // Clean Step 4C Wishlist form (one primary text input, clear Save, visible Saved badge, frozen state)
+  const wishlistCard = (
+    <section className="w-full max-w-[350px] rounded-2xl border border-cream/15 bg-surface/84 p-5 text-left shadow-xl backdrop-blur-xl">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-medium text-cream">
+          Your Wishlist
+        </h2>
+        {!canEditProfile ? (
+          <span className="rounded-full border border-gold/35 bg-gold/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold">
+            Locked
+          </span>
+        ) : savedBadge ? (
+          <span
+            role="status"
+            className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200"
+          >
+            Saved
+          </span>
+        ) : hasWishlist ? (
+          <span className="rounded-full border border-cream/20 bg-cream/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-cream/80">
+            Added
+          </span>
+        ) : (
+          <span className="rounded-full border border-seal-red/40 bg-seal-red/15 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-cream/85">
+            Missing
+          </span>
+        )}
+      </div>
+
+      {!canEditProfile && (
+        <p className="mt-1.5 text-xs text-gold/85">
+          Wishlists are frozen and can no longer be edited.
+        </p>
+      )}
+
+      <form onSubmit={saveWishlist} className="mt-3.5 flex flex-col gap-3">
+        <fieldset disabled={busy || !canEditProfile} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5 text-xs text-cream/75">
+            <span>What would you like to receive?</span>
+            <input
+              type="text"
+              value={wishlist}
+              onChange={(e) => {
+                setWishlist(e.target.value);
+                setSavedBadge(false);
+              }}
+              placeholder="e.g. Books, coffee beans, desk gadgets…"
+              maxLength={1500}
+              className="w-full rounded-xl border border-cream/18 bg-night/75 px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none disabled:opacity-65"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={busy || !canEditProfile}
+            className="w-full rounded-xl bg-gold px-4 py-2.5 text-sm font-semibold text-night transition hover:bg-[#ffd472] disabled:opacity-50"
+          >
+            {busy ? "Saving…" : "Save wishlist"}
+          </button>
+        </fieldset>
+      </form>
+
+      {/* Optional existing profile fields kept cleanly collapsible */}
+      <button
+        type="button"
+        onClick={() => setShowProfileExtras((v) => !v)}
+        className="mt-3 text-[11px] font-medium text-cream/55 underline underline-offset-4 transition hover:text-cream"
+      >
+        {showProfileExtras ? "Hide profile details" : "Edit name, branch, or avatar"}
+      </button>
+
+      {showProfileExtras && (
+        <form onSubmit={saveWishlist} className="mt-3 border-t border-cream/10 pt-3">
+          <fieldset disabled={busy || !canEditProfile} className="flex flex-col gap-2.5">
+            <label className="flex flex-col gap-1 text-xs text-cream/70">
+              Name
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setSavedBadge(false);
+                }}
+                className="rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus:border-gold focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-cream/70">
+              Branch / Year
+              <input
+                type="text"
+                value={branchYear}
+                onChange={(e) => {
+                  setBranchYear(e.target.value);
+                  setSavedBadge(false);
+                }}
+                className="rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus:border-gold focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-cream/70">
+              Optional Avatar (WebP &lt;= 50 KB)
+              <input
+                type="file"
+                accept="image/*"
+                className="text-xs text-cream/65"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const compressed = await compressFileToWebpDataUrl(file);
+                    setPhotoDataUrl(compressed);
+                    setSavedBadge(false);
+                    setMessage("Avatar compressed to WebP.");
+                  } catch (err) {
+                    setMessage(
+                      err instanceof Error
+                        ? err.message
+                        : "Photo compression failed.",
+                    );
+                  }
+                }}
+              />
+            </label>
+            {photoDataUrl && (
+              <div className="flex items-center gap-3">
+                <img
+                  src={photoDataUrl}
+                  alt="Your avatar preview"
+                  width={44}
+                  height={44}
+                  className="h-11 w-11 rounded-full border border-gold/50 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPhotoDataUrl(null)}
+                  className="text-xs text-cream/65 underline"
+                >
+                  Remove Avatar
+                </button>
+              </div>
+            )}
+            <button
+              type="submit"
+              className="rounded-xl border border-cream/20 px-3 py-2 text-xs font-medium text-cream/90 transition hover:border-gold/50"
+            >
+              Save profile details
+            </button>
+          </fieldset>
+        </form>
+      )}
+    </section>
+  );
 
   return renderShell(
-    <div className="flex w-full flex-col items-center gap-6">
-      {/* Editorial Header */}
+    <div className="flex w-full flex-col items-center gap-5">
       <div className="text-center">
         <h1 className="font-display text-[1.75rem] font-normal leading-tight text-cream sm:text-[2.2rem]">
           {revealUnlocked ? (
@@ -302,20 +477,13 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
               Secret Santa{" "}
               <em className="font-display italic text-gold">for you</em>
             </>
-          ) : !me.participant.active ? (
-            "You're in"
           ) : (
-            "Secret Santa"
+            <>
+              Secret Santa{" "}
+              <em className="font-display italic text-gold">Hub</em>
+            </>
           )}
         </h1>
-        {me.event?.budget_note && (
-          <p className="mt-1 text-xs text-cream/55">
-            Budget: {me.event.budget_note}
-            {me.event.reveal_at && !revealUnlocked
-              ? ` · Reveal: ${formatUtcToIstDisplay(me.event.reveal_at)}`
-              : ""}
-          </p>
-        )}
       </div>
 
       {message && (
@@ -327,7 +495,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
         </p>
       )}
 
-      {/* Primary Reveal Stage */}
+      {/* Primary Stage: Reveal when unlocked, or Step 4B Home Screen (IST Countdown + Budget + Wishlist status) */}
       {revealUnlocked ? (
         <EnvelopeReveal
           isReturningUser={isReturningUser}
@@ -338,147 +506,88 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
           onConfirmGiftBought={confirmGiftBought}
         />
       ) : (
-        <div className="w-full max-w-[340px] rounded-2xl border border-cream/15 bg-surface/75 p-6 text-center shadow-xl backdrop-blur-md">
-          {!me.participant.active ? (
-            <p className="font-display text-lg text-cream">
-              You&apos;re in. Waiting for the organizer to add you.
-            </p>
-          ) : me.event?.status === "archived" ? (
-            <p className="text-sm text-cream/80">
-              This Secret Santa event has been archived.
-            </p>
-          ) : me.event?.status !== "drawn" ? (
-            <p className="text-sm text-cream/82">
-              The draw hasn&apos;t happened yet. Check back soon and make sure
-              your wishlist is ready.
-            </p>
-          ) : (
-            <p className="text-sm text-cream/82">
-              Reveal unlocks at{" "}
-              <span className="font-medium text-gold">
-                {formatUtcToIstDisplay(me.event?.reveal_at)}
-              </span>
-              .
-            </p>
-          )}
+        <div className="flex w-full flex-col items-center gap-4">
+          {/* Step 4B Home Status Card */}
+          <section className="flex w-full max-w-[350px] flex-col gap-4 rounded-2xl border border-cream/15 bg-surface/80 p-5 shadow-xl backdrop-blur-xl">
+            <IstCountdown revealAt={me.event?.reveal_at} />
+
+            <div className="grid grid-cols-2 gap-2.5 border-t border-cream/10 pt-3.5 text-center">
+              <div className="rounded-xl border border-cream/10 bg-night/60 px-3 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cream/50">
+                  Budget
+                </p>
+                <p className="mt-1 text-xs font-medium text-cream/92">
+                  {me.event?.budget_note?.trim() || "TBD"}
+                </p>
+              </div>
+              <div className="rounded-xl border border-cream/10 bg-night/60 px-3 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cream/50">
+                  Wishlist
+                </p>
+                <p
+                  className={`mt-1 text-xs font-semibold ${
+                    hasWishlist ? "text-emerald-300" : "text-gold"
+                  }`}
+                >
+                  {hasWishlist ? "Complete" : "Not added"}
+                </p>
+              </div>
+            </div>
+
+            {me.event?.status === "archived" && (
+              <p className="text-center text-xs text-cream/65">
+                This Secret Santa event has been archived.
+              </p>
+            )}
+          </section>
+
+          {/* Step 4C Wishlist Card */}
+          {wishlistCard}
         </div>
       )}
 
-      {/* Restrained Secondary Controls (Wishlist/Profile + Zero-Spoiler Share) */}
-      <div className="mt-2 flex w-full max-w-[350px] flex-col items-center gap-3">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowProfileDrawer((v) => !v)}
-            className="rounded-full border border-cream/18 bg-[#0d1433]/75 px-4 py-1.5 text-xs font-medium text-cream/80 transition hover:border-cream/35 hover:text-cream"
-          >
-            {showProfileDrawer ? "Close wishlist" : "My wishlist & profile"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void copyShareText()}
-            className="rounded-full border border-cream/18 bg-[#0d1433]/75 px-4 py-1.5 text-xs font-medium text-cream/80 transition hover:border-gold/40 hover:text-gold"
-          >
-            Share
-          </button>
-        </div>
+      {/* Secondary controls when in reveal mode */}
+      {revealUnlocked && (
+        <div className="mt-1 flex w-full max-w-[350px] flex-col items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowWishlistSheet((v) => !v)}
+              className="rounded-full border border-cream/18 bg-[#0d1433]/75 px-4 py-1.5 text-xs font-medium text-cream/80 transition hover:border-cream/35 hover:text-cream"
+            >
+              {showWishlistSheet ? "Hide details" : "Event & wishlist"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void copyShareText()}
+              className="rounded-full border border-cream/18 bg-[#0d1433]/75 px-4 py-1.5 text-xs font-medium text-cream/80 transition hover:border-gold/40 hover:text-gold"
+            >
+              Share
+            </button>
+          </div>
 
-        {showProfileDrawer && (
-          <section className="w-full rounded-2xl border border-cream/15 bg-surface/88 p-5 text-left shadow-xl backdrop-blur-xl">
-            <h2 className="font-display text-lg font-medium text-cream">
-              Your Profile &amp; Wishlist
-            </h2>
-            {!canEditProfile && (
-              <p className="mt-1 text-xs text-gold/85">
-                Profile and wishlist editing is currently locked.
-              </p>
-            )}
-            <form onSubmit={saveProfile} className="mt-3">
-              <fieldset
-                disabled={busy || !canEditProfile}
-                className="flex flex-col gap-3"
-              >
-                <label className="flex flex-col gap-1 text-xs text-cream/75">
-                  Name
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="rounded-lg border border-cream/18 bg-night/70 px-3 py-2 text-sm text-cream focus:border-gold focus:outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-cream/75">
-                  Branch / Year
-                  <input
-                    type="text"
-                    value={branchYear}
-                    onChange={(e) => setBranchYear(e.target.value)}
-                    className="rounded-lg border border-cream/18 bg-night/70 px-3 py-2 text-sm text-cream focus:border-gold focus:outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-cream/75">
-                  Wishlist
-                  <textarea
-                    rows={3}
-                    value={wishlist}
-                    onChange={(e) => setWishlist(e.target.value)}
-                    placeholder="Books, snacks, gadgets, desk items…"
-                    className="rounded-lg border border-cream/18 bg-night/70 px-3 py-2 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-cream/75">
-                  Optional Avatar (WebP &lt;= 50 KB)
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="text-xs text-cream/70"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      try {
-                        const compressed = await compressFileToWebpDataUrl(file);
-                        setPhotoDataUrl(compressed);
-                        setMessage("Avatar compressed to WebP.");
-                      } catch (err) {
-                        setMessage(
-                          err instanceof Error
-                            ? err.message
-                            : "Photo compression failed.",
-                        );
-                      }
-                    }}
-                  />
-                </label>
-                {photoDataUrl && (
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={photoDataUrl}
-                      alt="Your avatar preview"
-                      width={48}
-                      height={48}
-                      className="h-12 w-12 rounded-full border border-gold/50 object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setPhotoDataUrl(null)}
-                      className="text-xs text-cream/65 underline"
-                    >
-                      Remove Avatar
-                    </button>
-                  </div>
-                )}
-                <button
-                  type="submit"
-                  className="mt-1 rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold text-night transition hover:bg-[#ffd472] disabled:opacity-50"
-                >
-                  Save Profile
-                </button>
-              </fieldset>
-            </form>
-          </section>
-        )}
-      </div>
+          {showWishlistSheet && (
+            <div className="flex w-full flex-col items-center gap-3">
+              <div className="w-full rounded-2xl border border-cream/15 bg-surface/80 p-4 backdrop-blur-xl">
+                <IstCountdown revealAt={me.event?.reveal_at} />
+                <p className="mt-3 text-center text-xs text-cream/70">
+                  Budget:{" "}
+                  <strong className="text-cream">
+                    {me.event?.budget_note?.trim() || "TBD"}
+                  </strong>{" "}
+                  · Wishlist:{" "}
+                  <strong
+                    className={hasWishlist ? "text-emerald-300" : "text-gold"}
+                  >
+                    {hasWishlist ? "Complete" : "Not added"}
+                  </strong>
+                </p>
+              </div>
+              {wishlistCard}
+            </div>
+          )}
+        </div>
+      )}
     </div>,
   );
 }

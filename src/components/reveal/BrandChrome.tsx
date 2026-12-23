@@ -31,7 +31,7 @@ export function BrandLogo({ size = "md", className = "" }: BrandLogoProps) {
         draggable={false}
         onError={() => setImgFailed(true)}
       />
-      <span className="font-display text-sm font-medium tracking-[0.04em] text-cream/90">
+      <span className="whitespace-nowrap font-display text-sm font-medium tracking-[0.04em] text-cream/90">
         XploR XR
       </span>
     </span>

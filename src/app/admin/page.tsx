@@ -20,10 +20,5 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  return (
-    <section>
-      <h1>Organizer Dashboard (Blind Mode)</h1>
-      <AdminDashboard />
-    </section>
-  );
+  return <AdminDashboard />;
 }

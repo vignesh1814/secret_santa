@@ -133,18 +133,25 @@ export function LandingExperience({ children }: LandingExperienceProps) {
       {/* Editorial Headline */}
       <div className="relative z-20 mx-auto mt-3 max-w-2xl px-4 text-center sm:mt-4">
         <motion.h1
-          initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="font-display text-[1.95rem] font-normal leading-tight tracking-tight text-cream sm:text-[2.7rem]"
+          initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{
+            type: "spring",
+            stiffness: 220,
+            damping: 26,
+            mass: 1.05,
+          }}
+          className="font-display text-[1.72rem] font-normal leading-tight tracking-tight text-cream sm:text-[2.7rem]"
         >
           Secret Santa{" "}
-          <em className="font-display italic text-gold">from XploR XR</em>
+          <em className="whitespace-nowrap font-display italic text-gold">
+            from XploR XR
+          </em>
         </motion.h1>
       </div>
 
       {/* Interactive 3D Hero Stage */}
-      <div className="relative z-10 mx-auto h-[320px] w-full max-w-5xl sm:h-[400px]">
+      <div className="relative z-10 mx-auto h-[340px] w-full max-w-5xl sm:h-[430px]">
         {webglOk ? (
           <LandingScene3D
             mode={mode}
@@ -176,9 +183,10 @@ export function LandingExperience({ children }: LandingExperienceProps) {
             </div>
           </div>
         )}
+      </div>
 
-        {/* Floating contextual control pill */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4">
+      {/* Contextual control pill cleanly below 3D stage (zero overlap) */}
+      <div className="relative z-20 mt-2 flex justify-center px-4">
           {mode === "envelope" ? (
             <button
               type="button"
@@ -223,11 +231,10 @@ export function LandingExperience({ children }: LandingExperienceProps) {
               </button>
             </div>
           ) : null}
-        </div>
       </div>
 
       {/* Preserved Auth / Join Glass Panel */}
-      <section className="relative z-20 mx-auto mt-3 w-full max-w-md px-4 pb-6">
+      <section className="relative z-20 mx-auto mt-4 w-full max-w-md px-4 pb-6">
         <div className="rounded-2xl border border-cream/14 bg-[#0d1433]/78 p-5 shadow-[0_20px_50px_rgba(2,4,16,0.65)] backdrop-blur-xl sm:p-6">
           {children}
         </div>

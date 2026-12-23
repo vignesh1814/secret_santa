@@ -5,11 +5,19 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import {
+  createBrassPlateTexture,
   createCottonPaperTextures,
+  createEnvelopePocketOverlayTexture,
+  createFoilCardTexture,
+  createFresnelGlassMaterial,
   createGoldLinerTexture,
   createMeltedWaxShape,
   createSnowSpriteTexture,
+  createSoftDropShadowTexture,
+  createTopFlapOverlayTexture,
+  createWaxContactShadowTexture,
   createWaxSealTextures,
+  normalizeEnvelopeUVs,
 } from "@/lib/procedural-textures";
 
 export type HeroMode = "envelope" | "opening" | "globe";
@@ -31,12 +39,12 @@ interface LandingScene3DProps {
 function StudioRig() {
   return (
     <>
-      <ambientLight intensity={0.42} color="#dce6ff" />
+      <ambientLight intensity={0.68} color="#fff7ec" />
       {/* One warm studio key light */}
       <directionalLight
-        position={[-4.5, 6.2, 5.2]}
+        position={[-4.0, 6.2, 5.8]}
         intensity={2.4}
-        color="#fff0d8"
+        color="#fff5e4"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
@@ -44,28 +52,28 @@ function StudioRig() {
       />
       {/* One cool portal rim light derived from public/xplor-logo.png */}
       <directionalLight
-        position={[5.0, 2.2, -3.5]}
-        intensity={1.55}
+        position={[5.0, 2.5, -3.5]}
+        intensity={1.4}
         color="#48b8e8"
       />
       {/* Subtle magenta logo accent bounce */}
-      <pointLight position={[3.2, -1.8, 2.4]} intensity={1.1} distance={9} color="#9a2980" />
+      <pointLight position={[3.2, -1.8, 2.4]} intensity={0.9} distance={9} color="#9a2980" />
 
       {/* Lightweight procedural softboxes for realistic wax & glass speculars */}
       <Environment resolution={128} frames={1}>
         <Lightformer
           form="rect"
-          intensity={2.8}
-          color="#fff4e0"
-          scale={[6, 3.2, 1]}
-          position={[-3.5, 4.5, 4]}
-          rotation={[0.6, -0.5, 0]}
+          intensity={2.9}
+          color="#fff6e6"
+          scale={[7, 4, 1]}
+          position={[-3.2, 4.8, 4.5]}
+          rotation={[0.6, -0.4, 0]}
         />
         <Lightformer
           form="ring"
-          intensity={1.9}
-          color="#5ec8ff"
-          scale={5}
+          intensity={2.0}
+          color="#64d0ff"
+          scale={5.2}
           position={[4.5, 1.5, -2]}
           rotation={[0, -1.1, 0]}
         />
@@ -79,11 +87,11 @@ function StudioRig() {
         />
         <Lightformer
           form="rect"
-          intensity={1.2}
+          intensity={1.3}
           color="#ffffff"
-          scale={[1.4, 5, 1]}
-          position={[-4.2, 1, 1.5]}
-          rotation={[0, 1.2, 0]}
+          scale={[1.4, 5.5, 1]}
+          position={[-4.2, 1, 1.8]}
+          rotation={[0, 1.15, 0]}
         />
       </Environment>
     </>
@@ -94,7 +102,7 @@ function StudioRig() {
 /* Ambient Background Bokeh Snow                                              */
 /* -------------------------------------------------------------------------- */
 function AmbientSnow({
-  count = 160,
+  count = 150,
   reducedMotion,
 }: {
   count?: number;
@@ -137,7 +145,7 @@ function AmbientSnow({
       let x = arr[i * 3] + Math.sin(t * 0.45 + drifts[i]) * 0.12 * dt;
       if (y < -4.5) {
         y = 4.5;
-        x = (Math.sin(i * 12.1 + t) * 5.2);
+        x = Math.sin(i * 12.1 + t) * 5.2;
       }
       arr[i * 3] = x;
       arr[i * 3 + 1] = y;
@@ -190,32 +198,41 @@ function Envelope3D({
   const hh = H / 2;
 
   const textures = useMemo(() => {
-    const paper = createCottonPaperTextures({ baseHex: "#fbf2df" });
-    const frontPaper = createCottonPaperTextures({
-      baseHex: "#faf0db",
-      withEnvelopeAddressing: true,
-    });
+    const paper = createCottonPaperTextures({ baseHex: "#fffaf0" });
+    const pocketOverlay = createEnvelopePocketOverlayTexture();
+    const topFlapOverlay = createTopFlapOverlayTexture();
+    const dropShadow = createSoftDropShadowTexture();
+    const waxShadow = createWaxContactShadowTexture();
     const wax = createWaxSealTextures();
     const liner = createGoldLinerTexture();
-    return { paper, frontPaper, wax, liner };
+    const foilCard = createFoilCardTexture();
+    return {
+      paper,
+      pocketOverlay,
+      topFlapOverlay,
+      dropShadow,
+      waxShadow,
+      wax,
+      liner,
+      foilCard,
+    };
   }, []);
 
   const geometries = useMemo(() => {
-    // Bottom pocket flap (trapezoid meeting slightly above center)
     const bottomShape = new THREE.Shape();
     bottomShape.moveTo(-hw, -hh);
     bottomShape.lineTo(hw, -hh);
     bottomShape.lineTo(0, 0.14);
     bottomShape.closePath();
     const bottomFlap = new THREE.ExtrudeGeometry(bottomShape, {
-      depth: 0.016,
+      depth: 0.015,
       bevelEnabled: true,
       bevelThickness: 0.008,
       bevelSize: 0.008,
       bevelSegments: 2,
     });
+    normalizeEnvelopeUVs(bottomFlap, W, H, 0);
 
-    // Left flap
     const leftShape = new THREE.Shape();
     leftShape.moveTo(-hw, -hh);
     leftShape.lineTo(-hw, hh);
@@ -228,8 +245,8 @@ function Envelope3D({
       bevelSize: 0.006,
       bevelSegments: 2,
     });
+    normalizeEnvelopeUVs(leftFlap, W, H, 0);
 
-    // Right flap
     const rightShape = new THREE.Shape();
     rightShape.moveTo(hw, -hh);
     rightShape.lineTo(hw, hh);
@@ -242,12 +259,13 @@ function Envelope3D({
       bevelSize: 0.006,
       bevelSegments: 2,
     });
+    normalizeEnvelopeUVs(rightFlap, W, H, 0);
 
     // Hinged top triangular flap (origin at top edge y = 0, extends downward)
     const topShape = new THREE.Shape();
     topShape.moveTo(-hw, 0);
     topShape.lineTo(hw, 0);
-    topShape.lineTo(0, -1.32);
+    topShape.lineTo(0, -1.3);
     topShape.closePath();
     const topFlap = new THREE.ExtrudeGeometry(topShape, {
       depth: 0.016,
@@ -256,14 +274,31 @@ function Envelope3D({
       bevelSize: 0.009,
       bevelSegments: 2,
     });
+    normalizeEnvelopeUVs(topFlap, W, H, hh);
 
-    // Gold-foil liner inset triangle on inside of top flap
+    // Gold-foil & velvet-crimson liner inset triangle on inside of top flap (normalized 0..1 UVs!)
     const linerShape = new THREE.Shape();
     linerShape.moveTo(-hw + 0.14, -0.05);
     linerShape.lineTo(hw - 0.14, -0.05);
-    linerShape.lineTo(0, -1.16);
+    linerShape.lineTo(0, -1.14);
     linerShape.closePath();
     const linerGeo = new THREE.ShapeGeometry(linerShape);
+    {
+      const pos = linerGeo.getAttribute("position");
+      const uv = linerGeo.getAttribute("uv");
+      for (let i = 0; i < pos.count; i++) {
+        uv.setXY(i, (pos.getX(i) + hw) / W, (pos.getY(i) + 1.2) / 1.2);
+      }
+      uv.needsUpdate = true;
+    }
+
+    // Subtle embossed crease line border on front of top flap
+    const creasePoints = [
+      new THREE.Vector3(-hw + 0.06, -0.02, 0.027),
+      new THREE.Vector3(0, -1.24, 0.027),
+      new THREE.Vector3(hw - 0.06, -0.02, 0.027),
+    ];
+    const creaseGeo = new THREE.BufferGeometry().setFromPoints(creasePoints);
 
     // Sculpted melted wax seal puddle
     const waxShape = createMeltedWaxShape(0.36);
@@ -277,20 +312,22 @@ function Envelope3D({
     });
     waxBody.center();
 
-    return { bottomFlap, leftFlap, rightFlap, topFlap, linerGeo, waxBody };
-  }, [hw, hh]);
+    return { bottomFlap, leftFlap, rightFlap, topFlap, linerGeo, creaseGeo, waxBody };
+  }, [W, H, hw, hh]);
 
   useEffect(() => {
     return () => {
       textures.paper.map.dispose();
       textures.paper.bumpMap.dispose();
       textures.paper.roughnessMap.dispose();
-      textures.frontPaper.map.dispose();
-      textures.frontPaper.bumpMap.dispose();
-      textures.frontPaper.roughnessMap.dispose();
+      textures.pocketOverlay.dispose();
+      textures.topFlapOverlay.dispose();
+      textures.dropShadow.dispose();
+      textures.waxShadow.dispose();
       textures.wax.map.dispose();
       textures.wax.bumpMap.dispose();
       textures.liner.dispose();
+      textures.foilCard.dispose();
       Object.values(geometries).forEach((g) => g.dispose());
     };
   }, [textures, geometries]);
@@ -307,23 +344,21 @@ function Envelope3D({
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
 
-    // Smooth target visibility/scale transition between envelope and globe
     const showEnv = mode === "envelope" || mode === "opening";
     const targetScale = showEnv ? 1 : 0.001;
-    const nextScale = THREE.MathUtils.lerp(rootRef.current.scale.x, targetScale, dt * 6);
+    const nextScale = THREE.MathUtils.lerp(rootRef.current.scale.x, targetScale, dt * 14);
     rootRef.current.scale.setScalar(nextScale);
-    rootRef.current.visible = nextScale > 0.02;
+    rootRef.current.visible = nextScale > 0.08;
 
     if (!showEnv) return;
 
-    // Tactile floating + gentle pointer tilt
     const pX = state.pointer.x;
     const pY = state.pointer.y;
-    const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.075;
-    const targetRotY = pX * 0.16 + (reducedMotion ? 0 : Math.sin(t * 0.55) * 0.035);
-    const targetRotX = -pY * 0.1 + 0.06;
+    const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.065;
+    const targetRotY = pX * 0.14 + (reducedMotion ? 0 : Math.sin(t * 0.52) * 0.03);
+    const targetRotX = -pY * 0.08 + 0.04;
 
-    rootRef.current.position.y = THREE.MathUtils.lerp(rootRef.current.position.y, 0.18 + floatY, dt * 5);
+    rootRef.current.position.y = THREE.MathUtils.lerp(rootRef.current.position.y, 0.06 + floatY, dt * 5);
     rootRef.current.rotation.y = THREE.MathUtils.lerp(rootRef.current.rotation.y, targetRotY, dt * 4.5);
     rootRef.current.rotation.x = THREE.MathUtils.lerp(rootRef.current.rotation.x, targetRotX, dt * 4.5);
 
@@ -331,27 +366,28 @@ function Envelope3D({
       if (flapPivotRef.current) flapPivotRef.current.rotation.x = 0;
       if (cardRef.current) cardRef.current.position.y = 0;
       if (sealGroupRef.current) {
-        sealGroupRef.current.position.set(0, -0.18, 0.092);
+        sealGroupRef.current.visible = true;
+        sealGroupRef.current.position.set(0, -0.16, 0.094);
         sealGroupRef.current.rotation.set(0, 0, 0);
-        // Subtle tactile press-down compression while holding
         const press = 1 - holdProgress * 0.08;
         sealGroupRef.current.scale.set(press, press, 1 - holdProgress * 0.14);
       }
       return;
     }
 
-    // Opening choreography: seal pops -> flap unfolds -> card rises -> hand off to globe
     openTimerRef.current += dt;
     const p = openTimerRef.current;
 
     if (sealGroupRef.current) {
       const sp = Math.min(1, p / 0.35);
       const ease = 1 - Math.pow(1 - sp, 3);
-      sealGroupRef.current.position.z = 0.092 + ease * 0.55;
-      sealGroupRef.current.position.y = -0.18 - ease * 0.45;
+      const sc = Math.max(0.01, 1 - ease * 0.96);
+      sealGroupRef.current.position.z = 0.094 + ease * 0.55;
+      sealGroupRef.current.position.y = -0.16 - ease * 0.45;
       sealGroupRef.current.rotation.x = ease * 1.4;
       sealGroupRef.current.rotation.z = ease * 0.5;
-      sealGroupRef.current.scale.setScalar(Math.max(0.01, 1 - ease * 0.92));
+      sealGroupRef.current.scale.setScalar(sc);
+      sealGroupRef.current.visible = sc > 0.08;
     }
 
     if (flapPivotRef.current) {
@@ -363,8 +399,8 @@ function Envelope3D({
     if (cardRef.current) {
       const cp = Math.max(0, Math.min(1, (p - 0.4) / 0.65));
       const easeCard = 1 - Math.pow(1 - cp, 3);
-      cardRef.current.position.y = easeCard * 1.42;
-      cardRef.current.position.z = easeCard * 0.38;
+      cardRef.current.position.y = easeCard * 1.38;
+      cardRef.current.position.z = easeCard * 0.36;
     }
 
     if (p > 1.25 && !openedFiredRef.current) {
@@ -373,54 +409,58 @@ function Envelope3D({
     }
   });
 
-  // Dynamic progress ring arc around the wax seal
   const ringAngle = Math.max(0.001, holdProgress * Math.PI * 2);
 
   return (
-    <group ref={rootRef} position={[0, 0.18, 0]}>
-      {/* Main cotton paper body */}
+    <group ref={rootRef} position={[0, 0.06, 0]}>
+      {/* Lush blurred offset floating studio drop shadow (FAVE floating depth!) */}
+      <mesh position={[0.24, -0.32, -0.18]}>
+        <planeGeometry args={[W + 1.15, H + 1.05]} />
+        <meshBasicMaterial
+          map={textures.dropShadow}
+          transparent
+          opacity={0.92}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Main 400gsm ivory cotton paper body */}
       <mesh receiveShadow castShadow position={[0, 0, -0.025]}>
         <boxGeometry args={[W, H, 0.05]} />
         <meshStandardMaterial
           map={textures.paper.map}
           bumpMap={textures.paper.bumpMap}
-          bumpScale={0.012}
+          bumpScale={0.018}
           roughnessMap={textures.paper.roughnessMap}
           roughness={0.86}
-          metalness={0.02}
+          metalness={0.01}
+          color="#fffaf2"
         />
       </mesh>
 
-      {/* Gold-foil inner back lining visible when flap opens */}
-      <mesh position={[0, 0.05, 0.004]}>
+      {/* Deep crimson & gold-foil snowflake inner liner */}
+      <mesh position={[0, 0.04, 0.004]}>
         <planeGeometry args={[W - 0.12, H - 0.12]} />
-        <meshStandardMaterial
-          map={textures.liner}
-          roughness={0.28}
-          metalness={0.78}
-        />
+        <meshStandardMaterial map={textures.liner} roughness={0.42} metalness={0.18} />
       </mesh>
 
-      {/* Inner cream invitation card that slides up when opening */}
-      <group ref={cardRef} position={[0, 0, 0.014]}>
+      {/* Pine-green & gold-foil keepsake invitation card that glides up when opened */}
+      <group ref={cardRef} position={[0, 0, 0.015]}>
         <mesh castShadow>
-          <boxGeometry args={[W - 0.28, H - 0.24, 0.02]} />
-          <meshStandardMaterial
-            map={textures.paper.map}
-            bumpMap={textures.paper.bumpMap}
-            bumpScale={0.008}
-            roughness={0.82}
-            color="#fff9ee"
-          />
+          <boxGeometry args={[W - 0.26, H - 0.22, 0.02]} />
+          <meshStandardMaterial color="#184736" roughness={0.55} />
         </mesh>
-        {/* Subtle gold trim frame on rising card */}
         <mesh position={[0, 0, 0.012]}>
-          <ringGeometry args={[0.38, 0.41, 48]} />
-          <meshStandardMaterial color="#d9a63a" metalness={0.82} roughness={0.26} />
+          <planeGeometry args={[W - 0.26, H - 0.22]} />
+          <meshStandardMaterial
+            map={textures.foilCard}
+            roughness={0.34}
+            metalness={0.32}
+          />
         </mesh>
       </group>
 
-      {/* Side folded pocket flaps */}
+      {/* Left & Right folded cotton pocket flaps */}
       <mesh
         geometry={geometries.leftFlap}
         position={[0, 0, 0.026]}
@@ -430,9 +470,9 @@ function Envelope3D({
         <meshStandardMaterial
           map={textures.paper.map}
           bumpMap={textures.paper.bumpMap}
-          bumpScale={0.01}
+          bumpScale={0.018}
           roughness={0.88}
-          color="#f4ead6"
+          color="#fcf5e8"
         />
       </mesh>
       <mesh
@@ -444,9 +484,9 @@ function Envelope3D({
         <meshStandardMaterial
           map={textures.paper.map}
           bumpMap={textures.paper.bumpMap}
-          bumpScale={0.01}
+          bumpScale={0.018}
           roughness={0.88}
-          color="#efe3cb"
+          color="#f7efe0"
         />
       </mesh>
 
@@ -460,22 +500,19 @@ function Envelope3D({
         <meshStandardMaterial
           map={textures.paper.map}
           bumpMap={textures.paper.bumpMap}
-          bumpScale={0.012}
-          roughness={0.85}
-          color="#f7efe0"
+          bumpScale={0.018}
+          roughness={0.86}
+          color="#fdf7eb"
         />
       </mesh>
 
-      {/* Embossed To / From subtle letterpress panel on lower front face */}
-      <mesh position={[0, -0.56, 0.066]}>
-        <planeGeometry args={[W - 0.12, 1.08]} />
-        <meshStandardMaterial
-          map={textures.frontPaper.map}
-          bumpMap={textures.frontPaper.bumpMap}
-          bumpScale={0.008}
-          roughness={0.88}
+      {/* Lush studio shading, diagonal creases, bevels & embossed letterpress To / From */}
+      <mesh position={[0, 0, 0.066]}>
+        <planeGeometry args={[W, H]} />
+        <meshBasicMaterial
+          map={textures.pocketOverlay}
           transparent
-          opacity={0.96}
+          depthWrite={false}
           polygonOffset
           polygonOffsetFactor={-1}
         />
@@ -487,29 +524,47 @@ function Envelope3D({
           <meshStandardMaterial
             map={textures.paper.map}
             bumpMap={textures.paper.bumpMap}
-            bumpScale={0.014}
+            bumpScale={0.02}
             roughness={0.84}
-            color="#faf2e2"
+            color="#fffaf0"
           />
         </mesh>
-        {/* Gold-foil underside liner facing inward */}
+        {/* Soft double-beveled crease border overlay on outer flap */}
+        <mesh position={[0, -0.65, 0.028]}>
+          <planeGeometry args={[W, 1.3]} />
+          <meshBasicMaterial
+            map={textures.topFlapOverlay}
+            transparent
+            depthWrite={false}
+            polygonOffset
+            polygonOffsetFactor={-2}
+          />
+        </mesh>
+        {/* Velvet-crimson gold-snowflake underside liner visible when opened */}
         <mesh
           geometry={geometries.linerGeo}
           position={[0, 0, -0.011]}
           rotation={[0, Math.PI, 0]}
         >
-          <meshStandardMaterial
-            map={textures.liner}
-            roughness={0.26}
-            metalness={0.8}
-          />
+          <meshBasicMaterial map={textures.liner} side={THREE.DoubleSide} />
         </mesh>
       </group>
+
+      {/* Soft contact shadow hugging bottom-right underneath wax seal */}
+      <mesh position={[0.045, -0.21, 0.078]} visible={mode === "envelope"}>
+        <planeGeometry args={[1.08, 1.08]} />
+        <meshBasicMaterial
+          map={textures.waxShadow}
+          transparent
+          opacity={0.78}
+          depthWrite={false}
+        />
+      </mesh>
 
       {/* Sculpted glossy melted red wax seal + interactive hitbox */}
       <group
         ref={sealGroupRef}
-        position={[0, -0.18, 0.092]}
+        position={[0, -0.16, 0.094]}
         onPointerDown={(e) => {
           e.stopPropagation();
           onSealPointerDown();
@@ -524,24 +579,24 @@ function Envelope3D({
         <mesh geometry={geometries.waxBody} castShadow receiveShadow>
           <meshPhysicalMaterial
             color="#c8243f"
-            roughness={0.28}
-            metalness={0.02}
-            clearcoat={0.94}
-            clearcoatRoughness={0.14}
-            reflectivity={0.88}
+            roughness={0.22}
+            metalness={0.03}
+            clearcoat={1.0}
+            clearcoatRoughness={0.1}
+            reflectivity={0.95}
           />
         </mesh>
-        {/* Embossed inner circular stamp cap */}
-        <mesh position={[0, 0, 0.056]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
-          <cylinderGeometry args={[0.295, 0.305, 0.018, 48]} />
+        {/* High-res 1024px sculpted wax stamp cap with upright rounded XR */}
+        <mesh position={[0, 0, 0.056]} rotation={[0, 0, 0]} receiveShadow>
+          <circleGeometry args={[0.31, 64]} />
           <meshPhysicalMaterial
             map={textures.wax.map}
             bumpMap={textures.wax.bumpMap}
-            bumpScale={0.032}
-            roughness={0.24}
+            bumpScale={0.048}
+            roughness={0.2}
             metalness={0.04}
-            clearcoat={0.92}
-            clearcoatRoughness={0.12}
+            clearcoat={1.0}
+            clearcoatRoughness={0.09}
           />
         </mesh>
 
@@ -549,7 +604,12 @@ function Envelope3D({
         {holdProgress > 0.005 && (
           <mesh position={[0, 0, 0.072]} rotation={[0, 0, Math.PI / 2]}>
             <ringGeometry args={[0.42, 0.468, 64, 1, 0, ringAngle]} />
-            <meshBasicMaterial color="#f6c453" transparent opacity={0.96} side={THREE.DoubleSide} />
+            <meshBasicMaterial
+              color="#f6c453"
+              transparent
+              opacity={0.96}
+              side={THREE.DoubleSide}
+            />
           </mesh>
         )}
       </group>
@@ -571,28 +631,29 @@ function SnowGlobe3D({
 }) {
   const globeRef = useRef<THREE.Group>(null);
   const snowRef = useRef<THREE.Points>(null);
-  const swirlRef = useRef(0); // remaining swirl seconds (max 2.0)
+  const swirlRef = useRef(0);
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0, velX: 0, lastT: 0 });
-  const rotRef = useRef({ y: 0.35, x: 0.14 });
-  const targetRotRef = useRef({ y: 0.35, x: 0.14 });
+  const rotRef = useRef({ y: 0.28, x: 0.14 });
+  const targetRotRef = useRef({ y: 0.28, x: 0.14 });
 
   const particleCount = 300;
   const sprite = useMemo(() => createSnowSpriteTexture(), []);
+  const fresnelMat = useMemo(() => createFresnelGlassMaterial(), []);
+  const brassPlateTex = useMemo(() => createBrassPlateTexture("XploR XR"), []);
 
   const { snowGeo, velocities, phases } = useMemo(() => {
     const pos = new Float32Array(particleCount * 3);
     const vel = new Float32Array(particleCount * 3);
     const ph = new Float32Array(particleCount);
     for (let i = 0; i < particleCount; i++) {
-      // Uniformly distributed inside sphere of radius 1.18
       const u = ((i * 73) % 100) / 100;
       const v = ((i * 41) % 100) / 100;
       const w = ((i * 29) % 100) / 100;
-      const r = 1.15 * Math.cbrt(u);
+      const r = 1.12 * Math.cbrt(u);
       const theta = v * Math.PI * 2;
       const phi = Math.acos(2 * w - 1);
       pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      pos[i * 3 + 1] = Math.max(-0.42, r * Math.cos(phi) + 0.18);
+      pos[i * 3 + 1] = Math.max(-0.4, r * Math.cos(phi) + 0.18);
       pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
 
       vel[i * 3] = (((i * 17) % 100) / 100 - 0.5) * 0.25;
@@ -609,8 +670,10 @@ function SnowGlobe3D({
     return () => {
       sprite.dispose();
       snowGeo.dispose();
+      fresnelMat.dispose();
+      brassPlateTex.dispose();
     };
-  }, [sprite, snowGeo]);
+  }, [sprite, snowGeo, fresnelMat, brassPlateTex]);
 
   useEffect(() => {
     if (shakeToken > 0 && !reducedMotion) {
@@ -623,13 +686,12 @@ function SnowGlobe3D({
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    const targetScale = visible ? 1 : 0.001;
-    const nextScale = THREE.MathUtils.lerp(globeRef.current.scale.x, targetScale, dt * 6.5);
+    const targetScale = visible ? 0.92 : 0.001;
+    const nextScale = THREE.MathUtils.lerp(globeRef.current.scale.x, targetScale, dt * 12);
     globeRef.current.scale.setScalar(nextScale);
-    globeRef.current.visible = nextScale > 0.02;
+    globeRef.current.visible = nextScale > 0.08;
     if (!visible && nextScale <= 0.02) return;
 
-    // Gentle auto-drift when idle + damped manual rotation
     if (!dragRef.current.active && !reducedMotion) {
       targetRotRef.current.y += dt * 0.18;
     }
@@ -644,9 +706,8 @@ function SnowGlobe3D({
     globeRef.current.rotation.y = rotRef.current.y;
     globeRef.current.rotation.x = rotRef.current.x;
     globeRef.current.rotation.z = shakeJolt;
-    globeRef.current.position.y = 0.25 + (reducedMotion ? 0 : Math.sin(t * 1.1) * 0.05);
+    globeRef.current.position.y = 0.04 + (reducedMotion ? 0 : Math.sin(t * 1.1) * 0.04);
 
-    // Snow particle update (falls continuously, swirls dynamically for 2s on shake)
     if (!snowRef.current) return;
     if (swirlRef.current > 0) {
       swirlRef.current = Math.max(0, swirlRef.current - dt);
@@ -662,7 +723,6 @@ function SnowGlobe3D({
       let z = arr[ix + 2];
 
       if (swirlStrength > 0.01) {
-        // Dynamic vortex swirl + upward lift inside dome
         const angle = (1.6 + swirlStrength * 5.2) * dt;
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
@@ -678,17 +738,16 @@ function SnowGlobe3D({
         x += Math.sin(t * 0.9 + phases[i]) * 0.08 * dt;
       }
 
-      // Constrain inside glass dome sphere (centered at y=0.18, r=1.22)
       const dy = y - 0.18;
       const distSq = x * x + dy * dy + z * z;
-      if (distSq > 1.21 * 1.21) {
+      if (distSq > 1.2 * 1.2) {
         const d = Math.sqrt(distSq);
-        const s = 1.18 / d;
+        const s = 1.17 / d;
         x *= s;
         y = 0.18 + dy * s;
         z *= s;
       }
-      if (y < -0.45) {
+      if (y < -0.44) {
         y = 1.12;
         const r = 0.85 * Math.sqrt(((i * 37) % 100) / 100);
         const a = phases[i] + t;
@@ -703,7 +762,6 @@ function SnowGlobe3D({
     attr.needsUpdate = true;
   });
 
-  // Tree helper (layered snow-dusted pine)
   const treePositions: Array<[number, number, number, number]> = [
     [-0.58, -0.34, -0.28, 0.96],
     [0.6, -0.34, -0.22, 0.82],
@@ -713,7 +771,7 @@ function SnowGlobe3D({
   return (
     <group
       ref={globeRef}
-      position={[0, 0.25, 0]}
+      position={[0, 0.04, 0]}
       scale={0.001}
       onPointerDown={(e) => {
         e.stopPropagation();
@@ -754,51 +812,59 @@ function SnowGlobe3D({
       }}
     >
       {/* Two-cylinder polished base: pine-green + brushed gold */}
-      <mesh position={[0, -1.1, 0]} castShadow receiveShadow>
+      <mesh position={[0, -1.04, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.04, 1.18, 0.42, 48]} />
         <meshPhysicalMaterial
           color="#1f5c45"
-          roughness={0.28}
+          roughness={0.26}
           metalness={0.08}
-          clearcoat={0.75}
-          clearcoatRoughness={0.2}
+          clearcoat={0.78}
+          clearcoatRoughness={0.18}
         />
       </mesh>
-      <mesh position={[0, -0.84, 0]} castShadow receiveShadow>
+      <mesh position={[0, -0.78, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.1, 1.04, 0.12, 48]} />
-        <meshStandardMaterial color="#f6c453" metalness={0.86} roughness={0.24} />
+        <meshStandardMaterial color="#f6c453" metalness={0.86} roughness={0.22} />
       </mesh>
-      {/* Subtle lower gold rim */}
-      <mesh position={[0, -1.29, 0]}>
-        <torusGeometry args={[1.175, 0.025, 16, 64]} />
-        <meshStandardMaterial color="#e0aa36" metalness={0.88} roughness={0.22} />
+      {/* Horizontal lower gold bezel ring */}
+      <mesh position={[0, -1.24, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.175, 0.03, 16, 64]} />
+        <meshStandardMaterial color="#f0b83c" metalness={0.88} roughness={0.2} />
+      </mesh>
+      {/* Curved engraved brushed-brass nameplate hugging tapered pedestal */}
+      <mesh position={[0, -1.04, 0]}>
+        <cylinderGeometry
+          args={[1.08, 1.15, 0.17, 32, 1, true, -0.34, 0.68]}
+        />
+        <meshStandardMaterial
+          map={brassPlateTex}
+          metalness={0.84}
+          roughness={0.26}
+          side={THREE.DoubleSide}
+        />
       </mesh>
 
       {/* Snow mound diorama floor */}
-      <mesh position={[0, -0.58, 0]} scale={[1, 0.34, 1]} receiveShadow>
-        <sphereGeometry args={[1.18, 40, 24]} />
+      <mesh position={[0, -0.54, 0]} scale={[1, 0.34, 1]} receiveShadow>
+        <sphereGeometry args={[1.16, 40, 24]} />
         <meshStandardMaterial color="#f8f5ef" roughness={0.9} metalness={0.0} />
       </mesh>
 
       {/* Exactly 3 cone-shaped Christmas trees */}
       {treePositions.map(([tx, ty, tz, sc], idx) => (
         <group key={idx} position={[tx, ty, tz]} scale={sc}>
-          {/* Trunk */}
           <mesh position={[0, 0.06, 0]} castShadow>
             <cylinderGeometry args={[0.045, 0.06, 0.16, 12]} />
             <meshStandardMaterial color="#5c3a21" roughness={0.92} />
           </mesh>
-          {/* Tier 1 */}
           <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
             <coneGeometry args={[0.26, 0.38, 18]} />
             <meshStandardMaterial color="#194e3a" roughness={0.86} />
           </mesh>
-          {/* Tier 2 */}
           <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
             <coneGeometry args={[0.2, 0.32, 18]} />
             <meshStandardMaterial color="#1f5c45" roughness={0.84} />
           </mesh>
-          {/* Tier 3 + snow cap */}
           <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
             <coneGeometry args={[0.13, 0.25, 18]} />
             <meshStandardMaterial color="#256b51" roughness={0.82} />
@@ -812,43 +878,48 @@ function SnowGlobe3D({
 
       {/* Exactly 1 cozy illuminated Christmas cottage */}
       <group position={[0.08, -0.34, 0.02]} rotation={[0, -0.25, 0]}>
-        {/* Walls */}
         <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.58, 0.44, 0.48]} />
           <meshStandardMaterial color="#fff1d8" roughness={0.88} />
         </mesh>
-        {/* Pitched roof */}
         <mesh position={[0, 0.57, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
           <coneGeometry args={[0.48, 0.36, 4]} />
           <meshStandardMaterial color="#2a354d" roughness={0.82} />
         </mesh>
-        {/* Snow cap blanket on roof */}
         <mesh position={[0, 0.61, 0]} rotation={[0, Math.PI / 4, 0]}>
           <coneGeometry args={[0.46, 0.31, 4]} />
           <meshStandardMaterial color="#fbf8f2" roughness={0.92} />
         </mesh>
-        {/* Chimney */}
         <mesh position={[0.14, 0.68, -0.06]} castShadow>
           <boxGeometry args={[0.09, 0.22, 0.09]} />
           <meshStandardMaterial color="#8f3b38" roughness={0.9} />
         </mesh>
-        {/* Warm door */}
         <mesh position={[-0.08, 0.12, 0.244]}>
           <boxGeometry args={[0.12, 0.22, 0.02]} />
           <meshStandardMaterial color="#7d252b" roughness={0.78} />
         </mesh>
-        {/* Glowing warm amber windows */}
-        <mesh position={[0.12, 0.22, 0.244]}>
-          <boxGeometry args={[0.14, 0.14, 0.015]} />
-          <meshStandardMaterial
-            color="#ffe599"
-            emissive="#ffb838"
-            emissiveIntensity={2.1}
-            toneMapped={false}
-          />
-        </mesh>
+        {/* Warm glowing amber window with wood cross-mullion */}
+        <group position={[0.12, 0.22, 0.244]}>
+          <mesh>
+            <boxGeometry args={[0.14, 0.14, 0.014]} />
+            <meshStandardMaterial
+              color="#ffe599"
+              emissive="#ffb838"
+              emissiveIntensity={2.1}
+              toneMapped={false}
+            />
+          </mesh>
+          <mesh position={[0, 0, 0.01]}>
+            <boxGeometry args={[0.148, 0.016, 0.008]} />
+            <meshStandardMaterial color="#5e3a24" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0, 0.01]}>
+            <boxGeometry args={[0.016, 0.148, 0.008]} />
+            <meshStandardMaterial color="#5e3a24" roughness={0.8} />
+          </mesh>
+        </group>
         <mesh position={[0.294, 0.22, 0]}>
-          <boxGeometry args={[0.015, 0.13, 0.14]} />
+          <boxGeometry args={[0.014, 0.13, 0.14]} />
           <meshStandardMaterial
             color="#ffe599"
             emissive="#ffb838"
@@ -856,19 +927,14 @@ function SnowGlobe3D({
             toneMapped={false}
           />
         </mesh>
-        {/* Cozy interior spillover light on the snow */}
-        <pointLight position={[0.14, 0.25, 0.5]} intensity={1.1} distance={2.2} color="#ffcf78" />
+        <pointLight position={[0.14, 0.25, 0.5]} intensity={1.15} distance={2.2} color="#ffcf78" />
       </group>
 
       {/* Exactly 1 wrapped gift box with gold ribbon */}
       <group position={[-0.24, -0.24, 0.5]} rotation={[0, 0.42, 0]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[0.24, 0.2, 0.24]} />
-          <meshPhysicalMaterial
-            color="#c8243f"
-            roughness={0.36}
-            clearcoat={0.5}
-          />
+          <meshPhysicalMaterial color="#c8243f" roughness={0.36} clearcoat={0.5} />
         </mesh>
         <mesh>
           <boxGeometry args={[0.248, 0.208, 0.045]} />
@@ -878,7 +944,6 @@ function SnowGlobe3D({
           <boxGeometry args={[0.045, 0.208, 0.248]} />
           <meshStandardMaterial color="#f6c453" metalness={0.85} roughness={0.22} />
         </mesh>
-        {/* Bow loops */}
         <mesh position={[-0.04, 0.125, 0]} rotation={[0, 0, 0.4]}>
           <torusGeometry args={[0.042, 0.013, 10, 20]} />
           <meshStandardMaterial color="#f6c453" metalness={0.88} roughness={0.2} />
@@ -903,18 +968,22 @@ function SnowGlobe3D({
 
       {/* Glass sphere (meshPhysicalMaterial, clearcoat enabled, NO transmission) */}
       <mesh position={[0, 0.18, 0]}>
-        <sphereGeometry args={[1.3, 48, 48]} />
+        <sphereGeometry args={[1.28, 48, 48]} />
         <meshPhysicalMaterial
           color="#e8f3ff"
           transparent
-          opacity={0.16}
-          roughness={0.05}
-          metalness={0.04}
+          opacity={0.14}
+          roughness={0.04}
+          metalness={0.05}
           clearcoat={1.0}
-          clearcoatRoughness={0.04}
+          clearcoatRoughness={0.03}
           reflectivity={1.0}
           depthWrite={false}
         />
+      </mesh>
+      {/* Custom GLSL Fresnel blown-crystal optical rim & specular sheen */}
+      <mesh position={[0, 0.18, 0]} material={fresnelMat}>
+        <sphereGeometry args={[1.286, 48, 48]} />
       </mesh>
     </group>
   );
@@ -927,8 +996,8 @@ function ResponsiveCamera({ mode }: { mode: HeroMode }) {
   const { camera, size } = useThree();
   useFrame((_, delta) => {
     const isNarrow = size.width < 520;
-    const baseZ = isNarrow ? (mode === "globe" ? 6.1 : 6.6) : mode === "globe" ? 4.8 : 5.2;
-    const targetY = isNarrow ? 0.02 : 0.12;
+    const baseZ = isNarrow ? (mode === "globe" ? 6.1 : 5.75) : mode === "globe" ? 5.0 : 4.75;
+    const targetY = isNarrow ? 0.05 : 0.08;
     const dt = Math.min(delta, 0.05);
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, baseZ, dt * 4);
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, dt * 4);
@@ -949,13 +1018,13 @@ export function LandingScene3D(props: LandingScene3DProps) {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [0, 0.1, 6.2], fov: 40, near: 0.1, far: 40 }}
+        camera={{ position: [0, 0.08, 6.2], fov: 38, near: 0.1, far: 40 }}
         gl={{
           antialias: true,
           alpha: true,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: 1.13,
         }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;
@@ -987,7 +1056,7 @@ export function LandingScene3D(props: LandingScene3DProps) {
         />
 
         <ContactShadows
-          position={[0, -1.55, 0]}
+          position={[0, -1.5, 0]}
           opacity={0.48}
           scale={8}
           blur={2.8}
