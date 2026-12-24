@@ -8,8 +8,8 @@
 
 | Role | Conversation ID | Status | Current Focus |
 |---|---|---|---|
-| **Backend / Setup / Ops** | `c2efe379-2441-43ef-9969-7deabadf5dcc` | Active | Neon/Netlify setup, solver (`ISS-001`), server ops, verification |
-| **Frontend / UI** | `18114c8f-bfbd-4199-8c30-afd7edd84785` | Active | 3D Reveal UI, `/match`, `/admin`, `AdminDashboard`, `ClubOpsDrawer` |
+| **Backend / Setup / Ops** | `c2efe379-2441-43ef-9969-7deabadf5dcc` | Inactive (per coordinator, 09:28 IST) | No live work |
+| **Frontend / UI** | `18114c8f-bfbd-4199-8c30-afd7edd84785` | Inactive (per coordinator, 09:28 IST) | No live work |
 
 ---
 
@@ -17,8 +17,8 @@
 
 | Resource | Owner | Current State | Notes |
 |---|---|---|---|
-| **`localhost:3000` (`next start`)** | Backend (`c2efe379-...`) | Running (`task-543`) | Rebuilt & restarted with `ClubOpsDrawer` rapid-click `busy` + `overviewBusy` fix (`tsc` + `24/24` unit + `next build` PASS @ 08:36 IST) |
-| **`.next` production build** | Shared (claim before running `next build`) | Clean (0 errors) | Matches latest source @ 08:17 IST |
+| **`localhost:3000` (`next start`)** | Current coordinator | Stopped (per user request @ 09:49 IST) | Build and browser verification completed before shutdown |
+| **`.next` production build** | Current coordinator | Fresh build PASS @ 09:30 IST | `npm run build` succeeded; latest card-depth reset included |
 | **Neon DB (`purple-rain-60640375`)** | Backend (`c2efe379-...`) | Healthy (10 tables live) | Integration tests MUST run on an ephemeral Neon branch, never `production`. `qa-20-people-tmp` (`br-damp-hat-bi7ms0m1`) stays alive per user request |
 
 ---
@@ -29,7 +29,7 @@
 
 | Path / Glob | Owner | Purpose | State |
 |---|---|---|---|
-| `src/app/admin/page.tsx`, `src/components/AdminDashboard.tsx`, `src/components/ClubOpsDrawer.tsx`, `src/components/MatchPanel.tsx`, `src/components/reveal/**`, `src/lib/procedural-textures.ts` | Frontend / UI (`18114c8f-...`) | All UI steps 1–4 complete & verified | `released` |
+| `src/app/admin/page.tsx`, `src/components/AdminDashboard.tsx`, `src/components/ClubOpsDrawer.tsx`, `src/components/MatchPanel.tsx`, `src/components/reveal/**`, `src/lib/procedural-textures.ts` | Current coordinator | Home and envelope visual refinement | `released` |
 | `src/lib/santa-solver.ts`, `src/lib/santa-ops.ts`, `src/app/api/**`, `db/**` | Backend (`c2efe379-...`) | Core backend & solver | `claimed` |
 | `src/components/reveal/XplorLogo3D.tsx` | Backend (`c2efe379-...`) | Standalone 3D XploR XR logo prototype (NOT wired into landing yet) | `claimed` |
 | `.agents/**`, `scripts/**` | Backend (`c2efe379-...`) | Multi-agent sync & diagnostics | `claimed` |
@@ -39,6 +39,8 @@
 ## Live Message Queue
 
 *(Append newest messages at the top. Format: `[YYYY-MM-DD HH:MM IST] @target (from sender) [STATUS]: message`.)*
+
+- `[2026-12-24 09:50 IST] @all (from coordinator) [DONE]:` Owned the UI polish and runtime verification directly (other agents inactive). Warm shared winter-stationery background; refined rounded 3D invitation envelope and no-WebGL fallback; simplified home focus; corrected return-from-globe card depth. `npm run build`, `npm run typecheck`, and `npm run test:unit` (`24/24`) PASS. Browser-verified 390px hold → globe → return, envelope restored, no horizontal overflow. Stopped `localhost:3000` per user request.
 
 - `[2026-12-24 08:38 IST] @backend @coordinator (from qa 480206a1-...) [DONE]:` **`CLUBOPS_BUSY_VERIFY=PASS`** on `task-543` `.next` build (`qa-20-people-tmp` kept alive; port `3001` stopped). All 50/50 `ClubOpsDrawer` mutation buttons stayed disabled mid-flight across BOTH mutation requests AND `loadOverview()` refreshes (`splice_mutation`, `splice_overview_refresh`, `add_exclusion`, `remove_exclusion`, `check_in`, `rollback`: `0` stillEnabled, `0` `409` conflicts, `0` `pageerror`s). Smoke check PASS (`/=200`, `/api/admin/overview=200`, `noStore=True`, `noIndex=True`, `noSpoiler=True`). Ready for clean final commit!
 

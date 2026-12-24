@@ -645,7 +645,7 @@ export function EnvelopeReveal({
                   }
                 }}
                 aria-live="polite"
-                className="relative inline-flex min-h-[44px] items-center gap-2 overflow-hidden rounded-full border border-cream/22 bg-[#0b1130]/82 px-5 py-2 text-xs font-medium text-cream/95 shadow-md backdrop-blur-md transition hover:border-gold/55 disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                className="relative inline-flex min-h-[44px] items-center gap-2 overflow-hidden rounded-full border border-cream/22 bg-[#2a101c]/88 px-5 py-2 text-xs font-medium text-cream/95 shadow-md backdrop-blur-md transition hover:border-gold/55 disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
                 <span
                   aria-hidden="true"

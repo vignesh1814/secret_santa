@@ -224,7 +224,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
 
   const renderShell = (content: React.ReactNode) => (
     <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-night text-cream">
-      <SnowBackdrop count={32} />
+      <SnowBackdrop count={32} variant="holiday" />
 
       <header className="relative z-20 mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-4 sm:pt-6">
         <Link

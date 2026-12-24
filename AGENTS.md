@@ -134,6 +134,11 @@ Captured on Node `v25.2.1` (Windows), 100% invariant pass rate via `assertValidA
 
 *(Append newest entries at the top. Format: `YYYY-MM-DD HH:MM IST — [Role/Agent]: summary`.)*
 
+- **2026-12-24 09:32 IST — [Coordinator — Home & Envelope Scene Polish]:**
+  - **Source updated:** `src/app/globals.css`, `src/components/reveal/SnowBackdrop.tsx`, `LandingExperience.tsx`, `LandingScene3D.tsx`, `EnvelopeReveal.tsx`, and `src/components/MatchPanel.tsx`. Added a warm snowflake stationery backdrop shared by home and match, refined the landing envelope with softly rounded paper edges and a more dimensional angle, simplified the home header to keep focus on the envelope, improved the no-WebGL envelope fallback, and harmonized match reveal controls with the warmer scene. Preserved hold-to-open and spoiler-safe match-fetch timing.
+  - **Transition fix:** Browser verification caught the 3D keepsake card retaining its raised depth after returning from the globe. Reset the card's full position when the envelope mode resumes.
+  - **Checks:** `npm run typecheck` (**PASS**, 0 errors), `npm run test:unit` (**PASS**, `24/24`), `npm run build` (**PASS**), `git diff --check` (**PASS**). Rebuilt and restarted `localhost:3000`; verified HTTP 200 and the 390px hold → globe → return flow, with viewport/document/body width all 390px and the envelope restored.
+
 - **2026-12-24 08:38 IST — [QA / Testing Agent (`480206a1-...`) — `ClubOpsDrawer` Busy-Lock Fix Verified]:**
   - Re-verified `task-543` `.next` build on `localhost:3001` + `qa-20-people-tmp` (`br-damp-hat-bi7ms0m1`, kept alive; port `3001` stopped). `tsc --noEmit` (**0 errors**), `npm run test:unit` (**`24/24` PASS**).
   - **`CLUBOPS_BUSY_VERIFY=PASS`:** Under deterministic 450ms API/refresh latency, **100% of `ClubOpsDrawer` mutation buttons stayed disabled** across both mutation requests and subsequent `loadOverview()` refreshes (`splice_mutation 50/50`, `splice_overview_refresh 50/50`, `add_exclusion 50/50`, `remove_exclusion 51/51`, `check_in 50/50`, `rollback 49/49`, `0` stillEnabled, `0` `409` conflicts, `0` `pageerror`s). Smoke check PASS (`/=200`, `/api/admin/overview=200`, `noStore=True`, `noIndex=True`, `noSpoiler=True`). Ready for final commit.

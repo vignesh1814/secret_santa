@@ -43,6 +43,17 @@
   background-size: auto, auto, auto, 96px 96px;
 }
 
+/* Warm winter-stationery scene shared by the home and match envelopes */
+.holiday-stationery {
+  background-color: #35101c;
+  background-image:
+    radial-gradient(ellipse 82% 58% at 50% 34%, rgba(194, 57, 75, 0.42) 0%, rgba(116, 23, 43, 0.24) 46%, transparent 78%),
+    radial-gradient(ellipse 70% 48% at 14% 12%, rgba(246, 196, 83, 0.1) 0%, transparent 72%),
+    radial-gradient(ellipse 95% 78% at 50% 100%, rgba(16, 8, 18, 0.82) 0%, transparent 66%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23f5dfbd' stroke-opacity='.09' stroke-width='1.25' stroke-linecap='round'%3E%3Cpath d='M48 17v62M17 48h62M26 26l44 44M70 26L26 70M48 17l-5 6m5-6 5 6m-5 56-5-6m5 6 5-6M17 48l6-5m-6 5 6 5m56-5-6-5m6 5-6 5M26 26l7 2m-7-2 2 7m42 34 2 7m-2-7-7 2m0-43-2 7m2-7-7 2M26 70l7-2m-7 2 2-7'/%3E%3Ccircle cx='48' cy='48' r='4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 96px 96px;
+}
+
 /* Tactile fine-grain cotton paper texture (pure CSS SVG noise, zero network requests) */
 .paper-texture {
   background-color: #f4ebd8;

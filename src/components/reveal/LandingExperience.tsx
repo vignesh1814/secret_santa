@@ -10,20 +10,72 @@ import type { HeroMode } from "./LandingScene3D";
 
 function StaticEnvelopeFallback() {
   return (
-    <div className="flex h-full w-full items-center justify-center px-6">
-      <div className="studio-envelope-shadow paper-texture relative aspect-[1.56/1] w-full max-w-[320px] rounded-[4px]">
+    <div
+      aria-hidden="true"
+      className="flex h-full w-full items-center justify-center px-6"
+    >
+      <div className="studio-envelope-shadow paper-texture relative aspect-[1.5/1] w-full max-w-[390px] overflow-hidden rounded-[5px]">
+        <div className="pointer-events-none absolute inset-[5px] rounded-[3px] border border-[#ad8e5d]/30 shadow-[inset_0_1px_2px_rgba(255,255,255,0.65)]" />
         <div
-          className="absolute inset-x-0 top-0 h-[56%] bg-gradient-to-b from-[#fffaf0] to-[#e9dac0]"
+          className="paper-texture absolute inset-0"
+          style={{
+            clipPath: "polygon(0 0, 52% 52%, 0 100%)",
+            filter: "brightness(0.96)",
+          }}
+        />
+        <div
+          className="paper-texture absolute inset-0"
+          style={{
+            clipPath: "polygon(100% 0, 48% 52%, 100% 100%)",
+            filter: "brightness(0.91)",
+          }}
+        />
+        <div
+          className="paper-texture absolute inset-0"
+          style={{
+            clipPath: "polygon(0 100%, 50% 45%, 100% 100%)",
+            filter: "brightness(0.97)",
+          }}
+        />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 390 260"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M4 4H386L195 151 4 4ZM4 256 195 151 386 256"
+            fill="none"
+            stroke="rgba(128,98,58,0.25)"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M11 11H379L195 149"
+            fill="none"
+            stroke="rgba(255,255,255,0.65)"
+            strokeWidth="1"
+          />
+        </svg>
+        <div
+          className="paper-texture absolute inset-x-0 top-0 h-[59%] drop-shadow-[0_5px_7px_rgba(68,46,20,0.22)]"
           style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
         />
-        <div className="absolute left-1/2 top-[52%] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-seal-red font-display text-lg font-bold italic text-[#ffcfc8] shadow-lg">
-          XR
+        <div className="absolute left-1/2 top-[56%] flex h-[66px] w-[66px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-[#8d1025] bg-[radial-gradient(circle_at_36%_28%,#e8405a,#c8243f_55%,#740d20)] font-display text-lg font-bold italic text-[#ffcfc8] shadow-[0_8px_14px_rgba(48,8,18,0.48),inset_0_2px_3px_rgba(255,255,255,0.35)]">
+          <span className="flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#f5b3b7]/45 shadow-[inset_0_0_0_3px_rgba(80,5,18,0.2)]">
+            XR
+          </span>
         </div>
-        <div className="absolute bottom-3 left-4 font-display text-xs text-[#6f5a3e]">
-          To <strong className="block text-sm">Secret Santa</strong>
+        <div className="absolute bottom-3 left-4 text-left font-display text-[10px] tracking-wide text-[#7a6448]/80">
+          To
+          <strong className="block text-[13px] tracking-tight text-[#5a4730]/90">
+            Secret Santa
+          </strong>
         </div>
-        <div className="absolute bottom-3 right-4 text-right font-display text-xs text-[#6f5a3e]">
-          From <strong className="block text-sm">XploR XR</strong>
+        <div className="absolute bottom-3 right-4 text-right font-display text-[10px] tracking-wide text-[#7a6448]/80">
+          From
+          <strong className="block text-[13px] tracking-tight text-[#5a4730]/90">
+            XploR XR
+          </strong>
         </div>
       </div>
     </div>
@@ -115,49 +167,26 @@ export function LandingExperience({ children }: LandingExperienceProps) {
     setShakeToken((n) => n + 1);
   }, []);
 
+  const handleReturnToEnvelope = useCallback(() => {
+    setMode("envelope");
+  }, []);
+
   return (
     <div className="relative min-h-[100dvh] w-full overflow-x-hidden bg-night text-cream">
-      {/* Atmospheric midnight damask + logo-extracted portal glow */}
-      <SnowBackdrop count={webglOk ? 18 : 34} />
+      {/* Warm winter stationery + restrained XploR portal glow */}
+      <SnowBackdrop count={webglOk ? 18 : 34} variant="holiday" />
 
-      {/* Top Brand Header + Audio Toggle + 3D View Switcher */}
+      {/* Quiet brand chrome keeps the invitation as the focal point */}
       <header className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-5">
         <BrandLogo size="sm" />
-        <div className="flex items-center gap-2">
-          <MusicToggle />
-          <div
-            className="inline-flex items-center rounded-full border border-cream/15 bg-[#0d1433]/75 p-1 backdrop-blur-md"
-            role="group"
-            aria-label="3D preview mode"
-          >
-            <button
-              type="button"
-              onClick={() => setMode("envelope")}
-              className={`min-h-[32px] rounded-full px-3 py-1 text-[11px] font-medium tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-                mode !== "globe"
-                  ? "bg-cream text-night shadow-sm"
-                  : "text-cream/75 hover:text-cream"
-              }`}
-            >
-              Envelope
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("globe")}
-              className={`min-h-[32px] rounded-full px-3 py-1 text-[11px] font-medium tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-                mode === "globe"
-                  ? "bg-cream text-night shadow-sm"
-                  : "text-cream/75 hover:text-cream"
-              }`}
-            >
-              Globe
-            </button>
-          </div>
-        </div>
+        <MusicToggle />
       </header>
 
       {/* Editorial Headline */}
-      <div className="relative z-20 mx-auto mt-3 max-w-2xl px-4 text-center sm:mt-4">
+      <div className="relative z-20 mx-auto mt-5 max-w-2xl px-4 text-center sm:mt-7">
+        <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.34em] text-gold/85 sm:text-xs">
+          A little wonder for the holidays
+        </p>
         <motion.h1
           initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -174,6 +203,9 @@ export function LandingExperience({ children }: LandingExperienceProps) {
             from XploR XR
           </em>
         </motion.h1>
+        <p className="mt-2 text-xs tracking-wide text-cream/70 sm:text-sm">
+          A thoughtful surprise, wrapped just for you.
+        </p>
       </div>
 
       {/* Interactive 3D Hero Stage */}
@@ -234,9 +266,16 @@ export function LandingExperience({ children }: LandingExperienceProps) {
               <button
                 type="button"
                 onClick={handleShake}
-                className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-[#0b1130]/82 px-5 py-2.5 text-xs font-medium tracking-wide text-gold shadow-lg backdrop-blur-md transition hover:bg-gold hover:text-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-gold/40 bg-[#2a101c]/82 px-5 py-2.5 text-xs font-medium tracking-wide text-gold shadow-lg backdrop-blur-md transition hover:bg-gold hover:text-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
                 Shake Snow Globe
+              </button>
+              <button
+                type="button"
+                onClick={handleReturnToEnvelope}
+                className="inline-flex min-h-[44px] items-center rounded-full border border-cream/20 bg-[#2a101c]/72 px-4 py-2.5 text-xs font-medium tracking-wide text-cream/85 shadow-lg backdrop-blur-md transition hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              >
+                Return to invitation
               </button>
             </div>
           ) : null}
@@ -244,7 +283,7 @@ export function LandingExperience({ children }: LandingExperienceProps) {
 
       {/* Preserved Auth / Join Glass Panel */}
       <section className="relative z-20 mx-auto mt-4 w-full max-w-md px-4 pb-6">
-        <div className="rounded-2xl border border-cream/14 bg-[#0d1433]/78 p-5 shadow-[0_20px_50px_rgba(2,4,16,0.65)] backdrop-blur-xl sm:p-6">
+        <div className="rounded-2xl border border-gold/20 bg-[#2a101c]/78 p-5 shadow-[0_20px_50px_rgba(16,4,12,0.62)] backdrop-blur-xl sm:p-6">
           {children}
         </div>
         <BrandFooter className="mt-5" />

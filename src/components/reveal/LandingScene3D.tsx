@@ -219,6 +219,28 @@ function Envelope3D({
   }, []);
 
   const geometries = useMemo(() => {
+    const bodyShape = new THREE.Shape();
+    const corner = 0.045;
+    bodyShape.moveTo(-hw + corner, -hh);
+    bodyShape.lineTo(hw - corner, -hh);
+    bodyShape.quadraticCurveTo(hw, -hh, hw, -hh + corner);
+    bodyShape.lineTo(hw, hh - corner);
+    bodyShape.quadraticCurveTo(hw, hh, hw - corner, hh);
+    bodyShape.lineTo(-hw + corner, hh);
+    bodyShape.quadraticCurveTo(-hw, hh, -hw, hh - corner);
+    bodyShape.lineTo(-hw, -hh + corner);
+    bodyShape.quadraticCurveTo(-hw, -hh, -hw + corner, -hh);
+    const envelopeBody = new THREE.ExtrudeGeometry(bodyShape, {
+      depth: 0.05,
+      bevelEnabled: true,
+      bevelThickness: 0.006,
+      bevelSize: 0.008,
+      bevelSegments: 3,
+      curveSegments: 8,
+    });
+    envelopeBody.translate(0, 0, -0.05);
+    normalizeEnvelopeUVs(envelopeBody, W, H);
+
     const bottomShape = new THREE.Shape();
     bottomShape.moveTo(-hw, -hh);
     bottomShape.lineTo(hw, -hh);
@@ -312,7 +334,16 @@ function Envelope3D({
     });
     waxBody.center();
 
-    return { bottomFlap, leftFlap, rightFlap, topFlap, linerGeo, creaseGeo, waxBody };
+    return {
+      envelopeBody,
+      bottomFlap,
+      leftFlap,
+      rightFlap,
+      topFlap,
+      linerGeo,
+      creaseGeo,
+      waxBody,
+    };
   }, [W, H, hw, hh]);
 
   useEffect(() => {
@@ -355,8 +386,8 @@ function Envelope3D({
     const pX = state.pointer.x;
     const pY = state.pointer.y;
     const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.065;
-    const targetRotY = pX * 0.14 + (reducedMotion ? 0 : Math.sin(t * 0.52) * 0.03);
-    const targetRotX = -pY * 0.08 + 0.04;
+    const targetRotY = -0.12 + pX * 0.14 + (reducedMotion ? 0 : Math.sin(t * 0.52) * 0.03);
+    const targetRotX = -pY * 0.08 + 0.12;
 
     rootRef.current.position.y = THREE.MathUtils.lerp(rootRef.current.position.y, 0.06 + floatY, dt * 5);
     rootRef.current.rotation.y = THREE.MathUtils.lerp(rootRef.current.rotation.y, targetRotY, dt * 4.5);
@@ -364,7 +395,7 @@ function Envelope3D({
 
     if (mode === "envelope") {
       if (flapPivotRef.current) flapPivotRef.current.rotation.x = 0;
-      if (cardRef.current) cardRef.current.position.y = 0;
+      if (cardRef.current) cardRef.current.position.set(0, 0, 0.015);
       if (sealGroupRef.current) {
         sealGroupRef.current.visible = true;
         sealGroupRef.current.position.set(0, -0.16, 0.094);
@@ -425,8 +456,7 @@ function Envelope3D({
       </mesh>
 
       {/* Main 400gsm ivory cotton paper body */}
-      <mesh receiveShadow castShadow position={[0, 0, -0.025]}>
-        <boxGeometry args={[W, H, 0.05]} />
+      <mesh geometry={geometries.envelopeBody} receiveShadow castShadow>
         <meshStandardMaterial
           map={textures.paper.map}
           bumpMap={textures.paper.bumpMap}

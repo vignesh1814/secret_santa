@@ -40,7 +40,13 @@ function seeded(i: number, salt: number): number {
   return x - Math.floor(x);
 }
 
-export function SnowBackdrop({ count = 36 }: { count?: number }) {
+export function SnowBackdrop({
+  count = 36,
+  variant = "midnight",
+}: {
+  count?: number;
+  variant?: "midnight" | "holiday";
+}) {
   const flakes = useMemo<Flake[]>(() => {
     return Array.from({ length: count }, (_, i) => {
       const layer = seeded(i, 1);
@@ -107,14 +113,18 @@ export function SnowBackdrop({ count = 36 }: { count?: number }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 overflow-hidden midnight-damask"
+      className={`pointer-events-none fixed inset-0 overflow-hidden ${
+        variant === "holiday" ? "holiday-stationery" : "midnight-damask"
+      }`}
     >
       {/* Subtle northern aurora ribbon drifting slowly across the upper night sky */}
       <div
         className="aurora-drift absolute -left-[15%] -top-[18%] h-[58vh] w-[130vw] blur-[88px]"
         style={{
           background:
-            "linear-gradient(112deg, transparent 8%, rgba(31,92,69,0.22) 28%, rgba(65,134,174,0.28) 50%, rgba(72,56,178,0.2) 68%, rgba(154,41,128,0.16) 82%, transparent 94%)",
+            variant === "holiday"
+              ? "linear-gradient(112deg, transparent 8%, rgba(246,196,83,0.1) 28%, rgba(65,134,174,0.18) 50%, rgba(154,41,128,0.18) 68%, rgba(200,36,63,0.12) 82%, transparent 94%)"
+              : "linear-gradient(112deg, transparent 8%, rgba(31,92,69,0.22) 28%, rgba(65,134,174,0.28) 50%, rgba(72,56,178,0.2) 68%, rgba(154,41,128,0.16) 82%, transparent 94%)",
         }}
       />
 
@@ -123,7 +133,9 @@ export function SnowBackdrop({ count = 36 }: { count?: number }) {
         className="absolute inset-x-0 bottom-[-12%] h-[46vh] blur-[90px]"
         style={{
           background:
-            "radial-gradient(ellipse 72% 85% at 50% 100%, rgba(246,196,83,0.14) 0%, rgba(200,36,63,0.08) 42%, transparent 74%)",
+            variant === "holiday"
+              ? "radial-gradient(ellipse 72% 85% at 50% 100%, rgba(246,196,83,0.2) 0%, rgba(200,36,63,0.17) 42%, transparent 74%)"
+              : "radial-gradient(ellipse 72% 85% at 50% 100%, rgba(246,196,83,0.14) 0%, rgba(200,36,63,0.08) 42%, transparent 74%)",
         }}
       />
 
@@ -171,7 +183,9 @@ export function SnowBackdrop({ count = 36 }: { count?: number }) {
         className="portal-glow-orb absolute left-1/2 top-[30%] h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[112px]"
         style={{
           background:
-            "radial-gradient(circle, rgba(65,134,174,0.34) 0%, rgba(72,56,178,0.18) 45%, transparent 74%)",
+            variant === "holiday"
+              ? "radial-gradient(circle, rgba(246,196,83,0.12) 0%, rgba(200,36,63,0.2) 38%, rgba(65,134,174,0.2) 62%, transparent 78%)"
+              : "radial-gradient(circle, rgba(65,134,174,0.34) 0%, rgba(72,56,178,0.18) 45%, transparent 74%)",
         }}
       />
 
