@@ -4,12 +4,35 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { BrandFooter, BrandLogo } from "./BrandChrome";
+import { MusicToggle } from "./MusicToggle";
 import { SnowBackdrop } from "./SnowBackdrop";
 import type { HeroMode } from "./LandingScene3D";
 
+function StaticEnvelopeFallback() {
+  return (
+    <div className="flex h-full w-full items-center justify-center px-6">
+      <div className="studio-envelope-shadow paper-texture relative aspect-[1.56/1] w-full max-w-[320px] rounded-[4px]">
+        <div
+          className="absolute inset-x-0 top-0 h-[56%] bg-gradient-to-b from-[#fffaf0] to-[#e9dac0]"
+          style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
+        />
+        <div className="absolute left-1/2 top-[52%] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-seal-red font-display text-lg font-bold italic text-[#ffcfc8] shadow-lg">
+          XR
+        </div>
+        <div className="absolute bottom-3 left-4 font-display text-xs text-[#6f5a3e]">
+          To <strong className="block text-sm">Secret Santa</strong>
+        </div>
+        <div className="absolute bottom-3 right-4 text-right font-display text-xs text-[#6f5a3e]">
+          From <strong className="block text-sm">XploR XR</strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const LandingScene3D = dynamic(
   () => import("./LandingScene3D").then((m) => m.LandingScene3D),
-  { ssr: false },
+  { ssr: false, loading: () => <StaticEnvelopeFallback /> },
 );
 
 const HOLD_MS = 1200;
@@ -97,36 +120,39 @@ export function LandingExperience({ children }: LandingExperienceProps) {
       {/* Atmospheric midnight damask + logo-extracted portal glow */}
       <SnowBackdrop count={webglOk ? 18 : 34} />
 
-      {/* Top Brand Header + 3D View Switcher */}
-      <header className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-5">
+      {/* Top Brand Header + Audio Toggle + 3D View Switcher */}
+      <header className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-5">
         <BrandLogo size="sm" />
-        <div
-          className="inline-flex items-center rounded-full border border-cream/15 bg-[#0d1433]/75 p-1 backdrop-blur-md"
-          role="group"
-          aria-label="3D preview mode"
-        >
-          <button
-            type="button"
-            onClick={() => setMode("envelope")}
-            className={`rounded-full px-3 py-1 text-[11px] font-medium tracking-wide transition ${
-              mode !== "globe"
-                ? "bg-cream text-night shadow-sm"
-                : "text-cream/70 hover:text-cream"
-            }`}
+        <div className="flex items-center gap-2">
+          <MusicToggle />
+          <div
+            className="inline-flex items-center rounded-full border border-cream/15 bg-[#0d1433]/75 p-1 backdrop-blur-md"
+            role="group"
+            aria-label="3D preview mode"
           >
-            Envelope
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("globe")}
-            className={`rounded-full px-3 py-1 text-[11px] font-medium tracking-wide transition ${
-              mode === "globe"
-                ? "bg-cream text-night shadow-sm"
-                : "text-cream/70 hover:text-cream"
-            }`}
-          >
-            Globe
-          </button>
+            <button
+              type="button"
+              onClick={() => setMode("envelope")}
+              className={`min-h-[32px] rounded-full px-3 py-1 text-[11px] font-medium tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                mode !== "globe"
+                  ? "bg-cream text-night shadow-sm"
+                  : "text-cream/75 hover:text-cream"
+              }`}
+            >
+              Envelope
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("globe")}
+              className={`min-h-[32px] rounded-full px-3 py-1 text-[11px] font-medium tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                mode === "globe"
+                  ? "bg-cream text-night shadow-sm"
+                  : "text-cream/75 hover:text-cream"
+              }`}
+            >
+              Globe
+            </button>
+          </div>
         </div>
       </header>
 
@@ -164,24 +190,7 @@ export function LandingExperience({ children }: LandingExperienceProps) {
             onEnvelopeOpened={handleEnvelopeOpened}
           />
         ) : (
-          /* Graceful 2D fallback when WebGL is unavailable */
-          <div className="flex h-full w-full items-center justify-center px-6">
-            <div className="studio-envelope-shadow paper-texture relative aspect-[1.56/1] w-full max-w-[320px] rounded-[4px]">
-              <div
-                className="absolute inset-x-0 top-0 h-[56%] bg-gradient-to-b from-[#fffaf0] to-[#e9dac0]"
-                style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
-              />
-              <div className="absolute left-1/2 top-[52%] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-seal-red font-display text-lg font-bold italic text-cream/85 shadow-lg">
-                XR
-              </div>
-              <div className="absolute bottom-3 left-4 font-display text-xs text-[#6f5a3e]">
-                To <strong className="block text-sm">Secret Santa</strong>
-              </div>
-              <div className="absolute bottom-3 right-4 text-right font-display text-xs text-[#6f5a3e]">
-                From <strong className="block text-sm">XploR XR</strong>
-              </div>
-            </div>
-          </div>
+          <StaticEnvelopeFallback />
         )}
       </div>
 

@@ -709,13 +709,28 @@ function solveMinChange(
     if (options?.telemetry) options.telemetry.dfsCalls++;
     steps++;
 
-    // MRV selection across unassigned vertices
+    // MRV selection across unassigned vertices, prioritizing forced-change (violated)
+    // vertices first and computing an exact admissible lower bound (`forcedChanges`).
     let pick = -1;
+    let pickForced = false;
     let bestCount = n + 1;
     let pickCands: number[] = [];
+    let forcedChanges = 0;
 
     for (let u = 0; u < n; u++) {
       if (cur[u] !== -1) continue;
+      const prevTarget = prevIdx[u];
+      const prevForced =
+        prevTarget !== -1 &&
+        (!allowed[u][prevTarget] ||
+          usedReceiver[prevTarget] === 1 ||
+          cur[prevTarget] === u ||
+          (requireSingleCycle && assigned < n - 1 && formsPrematureSubcycle(u, prevTarget)));
+      if (prevForced) {
+        forcedChanges++;
+        if (cost + forcedChanges >= bestCost) return false;
+      }
+
       const cands: number[] = [];
       const adj = outAdj[u];
       for (let k = 0; k < adj.length; k++) {
@@ -728,13 +743,22 @@ function solveMinChange(
         cands.push(v);
       }
       if (cands.length === 0) return false;
-      if (cands.length < bestCount) {
-        bestCount = cands.length;
+
+      // Always prefer a forced-change vertex over a healthy one; within the same
+      // class, pick by Minimum Remaining Values (MRV).
+      const better =
+        pick === -1 ||
+        (prevForced && !pickForced) ||
+        (prevForced === pickForced && cands.length < bestCount);
+      if (better) {
         pick = u;
+        pickForced = prevForced;
+        bestCount = cands.length;
         pickCands = cands;
-        if (bestCount === 1) break;
       }
     }
+
+    if (cost + forcedChanges >= bestCost) return false;
 
     // Order previous[pick] first (cost 0), then shuffled alternatives (cost 1)
     const prevTarget = prevIdx[pick];
@@ -1333,14 +1357,17 @@ export function repairAfterExclusionChange(
     }
   }
 
-  // Fast path: check if current assignment already satisfies exclusions and strategy
-  const allAllowed = ids.every((g) => {
+  // Fast path: collect broken edges against updated exclusions
+  const brokenEdges: Array<{ from: string; to: string }> = [];
+  for (const g of ids) {
     const u = graph.indexOf.get(g)!;
     const v = graph.indexOf.get(current[g])!;
-    return graph.allowed[u][v];
-  });
+    if (!graph.allowed[u][v]) {
+      brokenEdges.push({ from: g, to: current[g] });
+    }
+  }
   const currentIsSingle = isSingleCycleMap(current);
-  if (allAllowed && (strategy !== "single_cycle" || currentIsSingle)) {
+  if (brokenEdges.length === 0 && (strategy !== "single_cycle" || currentIsSingle)) {
     if (options?.telemetry) options.telemetry.tierUsed = "already_valid";
     return finalizeResult(
       { ...current },
@@ -1354,13 +1381,115 @@ export function repairAfterExclusionChange(
     );
   }
 
+  // Zero-DFS polynomial fast paths when exactly 1 edge is broken on a single cycle
+  const lockedSet = new Set(lockedGiverIds);
+  const isAllowedIds = (from: string, to: string): boolean => {
+    const u = graph.indexOf.get(from);
+    const v = graph.indexOf.get(to);
+    return u !== undefined && v !== undefined && graph.allowed[u][v];
+  };
+
+  if (brokenEdges.length === 1 && currentIsSingle) {
+    const B = brokenEdges[0].from;
+    const D = brokenEdges[0].to;
+    const n = ids.length;
+    const path: string[] = [];
+    let node = D;
+    while (path.length < n) {
+      path.push(node);
+      if (node === B) break;
+      node = current[node];
+    }
+
+    if (path.length === n && !lockedSet.has(B)) {
+      const try3OptSingle = (): SolveResult | null => {
+        const moves: Array<{ x: string; xp: string; y: string; yp: string }> = [];
+        for (let i = 0; i <= n - 3; i++) {
+          const x = path[i];
+          if (lockedSet.has(x)) continue;
+          const xp = path[i + 1];
+          for (let j = i + 1; j <= n - 2; j++) {
+            const y = path[j];
+            if (lockedSet.has(y)) continue;
+            const yp = path[j + 1];
+            if (isAllowedIds(x, yp) && isAllowedIds(B, xp) && isAllowedIds(y, D)) {
+              moves.push({ x, xp, y, yp });
+            }
+          }
+        }
+        if (moves.length === 0) return null;
+        const move = moves[fastRng(moves.length)];
+        const candidate: Record<string, string> = {
+          ...current,
+          [move.x]: move.yp,
+          [B]: move.xp,
+          [move.y]: D,
+        };
+        if (options?.telemetry) options.telemetry.tierUsed = "tier2_3opt";
+        return finalizeResult(
+          candidate,
+          ids,
+          exclusions,
+          "single_cycle",
+          lockedGiverIds,
+          current,
+          false,
+          graph.warnings,
+        );
+      };
+
+      const try2ChangeSplit = (): SolveResult | null => {
+        if (n < 6) return null;
+        const moves: Array<{ x: string; xp: string }> = [];
+        for (let i = 2; i <= n - 4; i++) {
+          const x = path[i];
+          if (lockedSet.has(x)) continue;
+          const xp = path[i + 1];
+          if (isAllowedIds(x, D) && isAllowedIds(B, xp)) {
+            moves.push({ x, xp });
+          }
+        }
+        if (moves.length === 0) return null;
+        const move = moves[fastRng(moves.length)];
+        const candidate: Record<string, string> = {
+          ...current,
+          [move.x]: D,
+          [B]: move.xp,
+        };
+        if (options?.telemetry) options.telemetry.tierUsed = "tier2_2change";
+        return finalizeResult(
+          candidate,
+          ids,
+          exclusions,
+          "no_two_cycles",
+          lockedGiverIds,
+          current,
+          false,
+          graph.warnings,
+        );
+      };
+
+      if (strategy === "single_cycle" || strategy === "auto") {
+        const res3 = try3OptSingle();
+        if (res3) return res3;
+      } else {
+        const res2 = try2ChangeSplit();
+        if (res2) return res2;
+      }
+    }
+  }
+
+  const brokenCount = brokenEdges.length;
+  const minSingle = brokenCount === 0 ? 0 : Math.max(brokenCount, 3);
+  const minRelaxed = brokenCount === 0 ? 0 : Math.max(brokenCount, 2);
+
   if (strategy === "single_cycle" || strategy === "auto") {
     const single = solveMinChange(
       graph,
       current,
       lockedGiverIds,
       true,
-      0,
+      minSingle,
       fastRng,
       options,
     );
@@ -1390,7 +1519,7 @@ export function repairAfterExclusionChange(
     current,
     lockedGiverIds,
     false,
-    0,
+    minRelaxed,
     fastRng,
     options,
   );

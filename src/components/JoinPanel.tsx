@@ -16,6 +16,8 @@ export function JoinPanel({ user }: JoinPanelProps) {
   const [joinCode, setJoinCode] = useState("");
   const [branchYear, setBranchYear] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [joinedState, setJoinedState] = useState<"none" | "active" | "pending">("none");
+  const [showCodeFormAgain, setShowCodeFormAgain] = useState(false);
   const [busy, setBusy] = useState(false);
 
   if (!user) {
@@ -30,7 +32,7 @@ export function JoinPanel({ user }: JoinPanelProps) {
           onClick={() => {
             void signInWithGoogle("/");
           }}
-          className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-cream px-5 py-3 text-sm font-semibold text-night shadow-[0_8px_24px_rgba(246,196,83,0.18)] transition hover:bg-[#fffdf7] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl bg-cream px-5 py-3 text-sm font-semibold text-night shadow-[0_8px_24px_rgba(246,196,83,0.18)] transition hover:bg-[#fffdf7] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
         >
           <svg
             aria-hidden="true"
@@ -77,10 +79,16 @@ export function JoinPanel({ user }: JoinPanelProps) {
       if (!res.ok) {
         setStatusMessage(data.message ?? data.error ?? "Failed to join event.");
       } else if (data.pendingLateJoiner) {
+        setJoinedState("pending");
+        setShowCodeFormAgain(false);
+        setJoinCode("");
         setStatusMessage(
-          "Joined as pending late joiner. Wait for the organizer to splice you into the active draw.",
+          "Joined as pending late joiner — waiting for organizer to add you to the draw.",
         );
       } else {
+        setJoinedState("active");
+        setShowCodeFormAgain(false);
+        setJoinCode("");
         setStatusMessage(
           data.alreadyJoined
             ? "You are already in the active pool."
@@ -94,27 +102,29 @@ export function JoinPanel({ user }: JoinPanelProps) {
     }
   }
 
+  const hideForm = joinedState !== "none" && !showCodeFormAgain;
+
   return (
     <div className="flex flex-col gap-4 text-cream">
       <div className="flex flex-col gap-1 border-b border-cream/10 pb-3">
-        <p className="text-xs uppercase tracking-[0.14em] text-gold/85">
+        <p className="text-[11px] uppercase tracking-[0.14em] text-gold/85">
           Signed in
         </p>
         <p className="text-sm text-cream/92">
           <strong className="font-semibold">{user.name}</strong>{" "}
-          <span className="text-cream/55">({user.email})</span>
+          <span className="break-all text-cream/60">({user.email})</span>
         </p>
         <nav className="mt-2 flex flex-wrap items-center gap-2">
           <Link
             href="/match"
-            className="rounded-lg bg-gold px-3.5 py-2 text-xs font-semibold text-night transition hover:bg-[#ffd472]"
+            className="inline-flex min-h-[40px] items-center rounded-lg bg-gold px-4 py-2 text-xs font-semibold text-night transition hover:bg-[#ffd472] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
             Open My Portal
           </Link>
           {user.role === "admin" && (
             <Link
               href="/admin"
-              className="rounded-lg border border-cream/20 px-3.5 py-2 text-xs font-medium text-cream/85 transition hover:border-cream/40 hover:text-cream"
+              className="inline-flex min-h-[40px] items-center rounded-lg border border-cream/20 px-4 py-2 text-xs font-medium text-cream/85 transition hover:border-cream/40 hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               Admin Console
             </Link>
@@ -125,55 +135,76 @@ export function JoinPanel({ user }: JoinPanelProps) {
               await signOutUser();
               window.location.href = "/";
             }}
-            className="ml-auto text-xs text-cream/55 underline underline-offset-4 transition hover:text-cream"
+            className="ml-auto min-h-[36px] text-xs text-cream/65 underline underline-offset-4 transition hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
             Sign out
           </button>
         </nav>
       </div>
 
-      <form onSubmit={handleJoin} className="flex flex-col gap-3">
-        <fieldset disabled={busy} className="flex flex-col gap-3">
-          <legend className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-cream/70">
-            Join with Club Code
-          </legend>
-          <label className="flex flex-col gap-1.5 text-xs text-cream/75">
-            <span>Club Join Code</span>
-            <input
-              type="text"
-              required
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              autoComplete="off"
-              placeholder="Enter club code"
-              className="w-full rounded-xl border border-cream/18 bg-night/70 px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-xs text-cream/75">
-            <span>Branch / Year (optional)</span>
-            <input
-              type="text"
-              value={branchYear}
-              onChange={(e) => setBranchYear(e.target.value)}
-              placeholder="e.g. CSE 2nd Year"
-              className="w-full rounded-xl border border-cream/18 bg-night/70 px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none"
-            />
-          </label>
-          <button
-            type="submit"
-            className="mt-1 w-full rounded-xl bg-seal-red px-4 py-2.5 text-sm font-semibold text-cream shadow-md transition hover:bg-[#d82c48] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-          >
-            {busy ? "Joining…" : "Join Pool"}
-          </button>
-        </fieldset>
-      </form>
       {statusMessage && (
         <p
           role="status"
-          className="rounded-lg border border-gold/25 bg-gold/10 px-3 py-2 text-xs text-cream/90"
+          className="rounded-lg border border-gold/28 bg-gold/12 px-3 py-2.5 text-xs leading-relaxed text-cream/95"
         >
           {statusMessage}
         </p>
+      )}
+
+      {hideForm ? (
+        <div className="flex flex-col items-center gap-3 pt-1 text-center">
+          <Link
+            href="/match"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-night shadow-md transition hover:bg-[#ffd472] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          >
+            {joinedState === "pending"
+              ? "Check My Status"
+              : "Go to My Secret Santa Portal"}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowCodeFormAgain(true)}
+            className="text-xs text-cream/60 underline underline-offset-4 transition hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          >
+            Enter a different join code
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleJoin} className="flex flex-col gap-3">
+          <fieldset disabled={busy} className="flex flex-col gap-3">
+            <legend className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-cream/72">
+              Join with Club Code
+            </legend>
+            <label className="flex flex-col gap-1.5 text-xs text-cream/78">
+              <span>Club Join Code</span>
+              <input
+                type="text"
+                required
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value)}
+                autoComplete="off"
+                placeholder="Enter club code"
+                className="w-full rounded-xl border border-cream/20 bg-night/75 px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/40 focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs text-cream/78">
+              <span>Branch / Year (optional)</span>
+              <input
+                type="text"
+                value={branchYear}
+                onChange={(e) => setBranchYear(e.target.value)}
+                placeholder="e.g. CSE 2nd Year"
+                className="w-full rounded-xl border border-cream/20 bg-night/75 px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/40 focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+              />
+            </label>
+            <button
+              type="submit"
+              className="mt-1 min-h-[46px] w-full rounded-xl bg-seal-red px-4 py-2.5 text-sm font-semibold text-cream shadow-md transition hover:bg-[#d82c48] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              {busy ? "Joining…" : "Join Pool"}
+            </button>
+          </fieldset>
+        </form>
       )}
     </div>
   );

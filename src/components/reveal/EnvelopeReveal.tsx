@@ -96,6 +96,8 @@ export function EnvelopeReveal({
   const timersRef = useRef<number[]>([]);
   const playedConfettiVersionsRef = useRef<Set<number>>(new Set());
   const ackedVersionsRef = useRef<Set<number>>(new Set());
+  const giftBoughtBtnRef = useRef<HTMLButtonElement | null>(null);
+  const modalCancelBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const confettiPieces = useMemo(() => makeConfettiPieces(28), []);
 
@@ -135,6 +137,20 @@ export function EnvelopeReveal({
       clearTimers();
     };
   }, [cancelHold, clearTimers]);
+
+  // Accessible dialog: Escape to close, focus Cancel on open, restore trigger focus on close
+  useEffect(() => {
+    if (!showConfirmModal) return;
+    modalCancelBtnRef.current?.focus();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) {
+        setShowConfirmModal(false);
+        window.requestAnimationFrame(() => giftBoughtBtnRef.current?.focus());
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showConfirmModal, busy]);
 
   // Acknowledge seen STRICTLY AFTER match name is actually visible in DOM
   useEffect(() => {
@@ -612,16 +628,44 @@ export function EnvelopeReveal({
             </div>
 
             <div className="flex flex-col items-center gap-3 text-center">
-              <div
+              <button
+                type="button"
+                disabled={phase !== "sealed" || loadingMatch}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  startHold();
+                }}
+                onPointerUp={cancelHold}
+                onPointerCancel={cancelHold}
+                onPointerLeave={cancelHold}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void executeRevealFromEnvelope(false);
+                  }
+                }}
                 aria-live="polite"
-                className="inline-flex items-center gap-2 rounded-full border border-cream/18 bg-[#0b1130]/78 px-4 py-2 text-xs font-medium text-cream/92 shadow-md backdrop-blur-md"
+                className="relative inline-flex min-h-[44px] items-center gap-2 overflow-hidden rounded-full border border-cream/22 bg-[#0b1130]/82 px-5 py-2 text-xs font-medium text-cream/95 shadow-md backdrop-blur-md transition hover:border-gold/55 disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
-                {loadingMatch
-                  ? "Opening your secret letter…"
-                  : holdProgress > 0
-                    ? `Keep holding… ${Math.round(holdProgress * 100)}%`
-                    : "Press & hold the wax seal to open"}
-              </div>
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 rounded-full bg-seal-red shadow-[0_0_8px_rgba(200,36,63,0.9)]"
+                />
+                <span>
+                  {loadingMatch
+                    ? "Opening your secret letter…"
+                    : holdProgress > 0
+                      ? `Keep holding… ${Math.round(holdProgress * 100)}%`
+                      : "Press & hold the wax seal to open"}
+                </span>
+                {holdProgress > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[2.5px] bg-gold transition-none"
+                    style={{ width: `${holdProgress * 100}%` }}
+                  />
+                )}
+              </button>
 
               <button
                 type="button"
@@ -725,20 +769,11 @@ export function EnvelopeReveal({
                 type="button"
                 onClick={() => void handleShakeButton()}
                 disabled={loadingMatch}
-                className="text-xs font-medium text-[#5d472c] underline underline-offset-4 transition hover:text-[#2c2217]"
+                className="min-h-[36px] text-xs font-medium text-[#5d472c] underline underline-offset-4 transition hover:text-[#2c2217] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
                 Shake snow globe instead
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => void handleRevealAgain()}
-              disabled={loadingMatch}
-              className="text-[11px] font-medium text-[#6b573d]/80 underline underline-offset-4 transition hover:text-[#2c2217]"
-            >
-              Reveal without animation
-            </button>
 
             {errorMsg && (
               <p
@@ -791,12 +826,12 @@ export function EnvelopeReveal({
               />
             )}
 
-            <div>
-              <h2 className="font-display text-[2rem] font-semibold leading-tight text-[#1e1710]">
+            <div className="w-full min-w-0">
+              <h2 className="max-w-full break-words font-display text-[1.95rem] font-semibold leading-tight text-[#1e1710] [overflow-wrap:anywhere] sm:text-[2.1rem]">
                 {matchData.match.name}
               </h2>
               {matchData.match.branchYear && (
-                <p className="mt-1 text-xs font-medium text-[#6b573d]">
+                <p className="mt-1 break-words text-xs font-medium text-[#6b573d] [overflow-wrap:anywhere]">
                   {matchData.match.branchYear}
                 </p>
               )}
@@ -815,10 +850,11 @@ export function EnvelopeReveal({
 
             <div className="mt-1 flex w-full flex-col gap-2.5">
               <button
+                ref={giftBoughtBtnRef}
                 type="button"
                 disabled={busy || effectiveBought}
                 onClick={() => setShowConfirmModal(true)}
-                className={`w-full rounded-xl px-4 py-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                className={`min-h-[46px] w-full rounded-xl px-4 py-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
                   effectiveBought
                     ? "bg-pine text-cream opacity-95"
                     : "bg-pine text-cream shadow-md hover:bg-[#256f53] disabled:opacity-60"
@@ -830,7 +866,7 @@ export function EnvelopeReveal({
               <button
                 type="button"
                 onClick={handleHide}
-                className="w-full rounded-xl border border-[#9d835a]/45 bg-transparent px-4 py-2.5 text-sm font-medium text-[#4a3a26] transition hover:bg-[#efe2ca] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                className="min-h-[44px] w-full rounded-xl border border-[#9d835a]/45 bg-transparent px-4 py-2.5 text-sm font-medium text-[#4a3a26] transition hover:bg-[#efe2ca] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
                 Hide match
               </button>
@@ -866,10 +902,14 @@ export function EnvelopeReveal({
               </p>
               <div className="mt-5 flex gap-2.5">
                 <button
+                  ref={modalCancelBtnRef}
                   type="button"
                   disabled={busy}
-                  onClick={() => setShowConfirmModal(false)}
-                  className="flex-1 rounded-xl border border-cream/20 px-3 py-2.5 text-xs font-medium text-cream/85 transition hover:border-cream/40"
+                  onClick={() => {
+                    setShowConfirmModal(false);
+                    window.requestAnimationFrame(() => giftBoughtBtnRef.current?.focus());
+                  }}
+                  className="min-h-[42px] flex-1 rounded-xl border border-cream/20 px-3 py-2.5 text-xs font-medium text-cream/85 transition hover:border-cream/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   Cancel
                 </button>
@@ -879,8 +919,9 @@ export function EnvelopeReveal({
                   onClick={async () => {
                     await onConfirmGiftBought();
                     setShowConfirmModal(false);
+                    window.requestAnimationFrame(() => giftBoughtBtnRef.current?.focus());
                   }}
-                  className="flex-1 rounded-xl bg-gold px-3 py-2.5 text-xs font-semibold text-night transition hover:bg-[#ffd472] disabled:opacity-60"
+                  className="min-h-[42px] flex-1 rounded-xl bg-gold px-3 py-2.5 text-xs font-semibold text-night transition hover:bg-[#ffd472] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   {busy ? "Saving…" : "Confirm"}
                 </button>

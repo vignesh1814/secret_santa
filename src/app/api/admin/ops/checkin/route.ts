@@ -34,3 +34,5 @@ export async function POST(request: Request) {
     return handleRouteError(err);
   }
 }
+
+export { POST as PATCH };

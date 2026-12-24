@@ -21,8 +21,8 @@ export interface PortalRevealProps {
  * STATE 1 — Sealed envelope, idle, gently breathing.
  * Strict 100dvh three-zone grid:
  *   Top 20%:    Title & quiet club mark
- *   Middle 60%: Hero object (~85% viewport width on 390px, 440px centered stage on desktop)
- *   Bottom 20%: Thumb-reach primary action + quiet secondary text link
+ *   Middle 60%: Hero object (~88% width on 390px, 440px centered stage on desktop)
+ *   Bottom 20%: Thumb-reach primary action + quiet secondary link + micro-footer
  *
  * Uses flex/grid exclusively (zero absolute pixel layout placement).
  * 8px spacing scale, 24px side margins, safe-area padding.
@@ -36,13 +36,19 @@ export function PortalReveal({
   const [showHint, setShowHint] = useState(false);
   const [sealPressed, setSealPressed] = useState(false);
 
-  // Show subtle hesitation instruction ONLY after 2 seconds of idle
+  // Hesitation instruction appears ONLY after 2 seconds of idle from first paint
   useEffect(() => {
     if (isReturningUser) return;
-    const timer = window.setTimeout(() => {
-      setShowHint(true);
-    }, 2000);
-    return () => window.clearTimeout(timer);
+    let timerId: number | undefined;
+    const rafId = window.requestAnimationFrame(() => {
+      timerId = window.setTimeout(() => {
+        setShowHint(true);
+      }, 2000);
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
   }, [isReturningUser]);
 
   const handleSealDown = () => {
@@ -59,39 +65,38 @@ export function PortalReveal({
 
   return (
     <div className="relative flex min-h-[100dvh] w-full items-stretch justify-center overflow-x-hidden bg-night text-cream">
-      {/* Full-bleed atmospheric backdrop (fills desktop margins gracefully) */}
-      <SnowBackdrop count={26} />
+      {/* Full-bleed atmospheric backdrop (fills desktop margins seamlessly) */}
+      <SnowBackdrop count={28} />
 
-      {/* Warm single-direction studio light washing from upper-left across the stage */}
+      {/* Warm single-direction studio light washing softly from upper-left */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 90% 65% at 32% 18%, rgba(255, 226, 178, 0.11) 0%, rgba(65, 134, 174, 0.08) 40%, rgba(7, 11, 36, 0) 72%)",
+            "radial-gradient(ellipse 100% 70% at 28% 14%, rgba(255, 224, 172, 0.13) 0%, rgba(65, 134, 174, 0.09) 42%, rgba(7, 11, 36, 0) 76%)",
         }}
       />
 
       {/* Centered 440px stage on desktop, full width on mobile — 3-zone grid */}
-      <main className="relative z-10 grid h-[100dvh] w-full max-w-[440px] grid-rows-[20%_60%_20%] px-6 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 grid h-[100dvh] w-full max-w-[440px] grid-rows-[20%_60%_20%] px-6 pt-[max(24px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
         {/* ZONE 1: TITLE (TOP 20%) */}
-        <header className="flex flex-col items-center justify-end gap-2 pb-2 text-center">
-          <div className="flex items-center gap-2">
-            {!logoFailed ? (
-              <img
-                src="/xplor-logo.png"
-                alt="XploR XR"
-                className="h-8 w-8 object-contain select-none"
-                draggable={false}
-                onError={() => setLogoFailed(true)}
-              />
-            ) : null}
-            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-cream/65">
+        <header className="flex flex-col items-center justify-end gap-3 pb-4 text-center">
+          {!logoFailed ? (
+            <img
+              src="/xplor-logo.png"
+              alt="XploR XR"
+              className="h-9 w-9 object-contain select-none drop-shadow-[0_0_14px_rgba(65,134,174,0.35)]"
+              draggable={false}
+              onError={() => setLogoFailed(true)}
+            />
+          ) : (
+            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-cream/70">
               XploR XR
             </span>
-          </div>
+          )}
 
-          <h1 className="font-display text-[1.75rem] font-normal leading-tight tracking-[-0.015em] text-cream">
+          <h1 className="font-display text-[1.8rem] font-normal leading-[1.15] tracking-[-0.02em] text-cream">
             Secret Santa{" "}
             <em className="font-display italic text-gold">for you</em>
           </h1>
@@ -102,7 +107,7 @@ export function PortalReveal({
           aria-label="Sealed Secret Santa envelope"
           className="flex flex-col items-center justify-center gap-4"
         >
-          {/* Breathing envelope wrapper — fills 100% of 342px inner width (~88% of 390px) */}
+          {/* Breathing envelope wrapper — fills 100% of inner width (~88% of 390px) */}
           <motion.div
             animate={
               reducedMotion
@@ -119,27 +124,27 @@ export function PortalReveal({
               sealPressed
                 ? { type: "spring", stiffness: 520, damping: 28, mass: 0.6 }
                 : {
-                    duration: 5.6,
+                    duration: 5.8,
                     repeat: Infinity,
                     ease: "easeInOut",
                   }
             }
             className="w-full"
           >
-            {/* Heavy 400gsm cotton envelope body (one-direction upper-left studio light) */}
+            {/* Heavy 400gsm warm ivory cotton envelope (single upper-left key light) */}
             <div
-              className="relative grid aspect-[1.52/1] w-full place-items-center overflow-hidden rounded-[6px]"
+              className="relative grid aspect-[1.52/1] w-full place-items-center overflow-hidden rounded-[4px]"
               style={{
-                backgroundColor: "#f7efe0",
+                backgroundColor: "#efe4d0",
                 backgroundImage: [
-                  "linear-gradient(148deg, #fffdf8 0%, #f6ede0 46%, #e7d8be 100%)",
-                  "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.07'/%3E%3C/svg%3E\")",
+                  "linear-gradient(150deg, #f8f1e4 0%, #efe4d0 48%, #e2d1b4 100%)",
+                  "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.09'/%3E%3C/svg%3E\")",
                 ].join(", "),
                 boxShadow:
-                  "18px 34px 52px -8px rgba(2, 3, 12, 0.78), 6px 12px 20px -4px rgba(2, 3, 12, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 1px 0 0 rgba(255, 253, 248, 0.65), inset -1px -2px 4px rgba(132, 98, 52, 0.24)",
+                  "22px 42px 64px -10px rgba(2, 3, 12, 0.86), 8px 16px 26px -6px rgba(2, 3, 12, 0.62), inset 0 1px 0 rgba(255, 252, 244, 0.82), inset 1px 0 0 rgba(255, 250, 240, 0.55), inset -1px -2px 5px rgba(118, 86, 44, 0.28)",
               }}
             >
-              {/* Layered folded flaps & subtle creases (single SVG aligned 1:1 with aspect ratio) */}
+              {/* Layered folded flaps & soft ambient-occlusion shadows */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 360 237"
@@ -148,27 +153,30 @@ export function PortalReveal({
               >
                 <defs>
                   <linearGradient id="leftFlapShade" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="rgba(255,253,246,0.35)" />
-                    <stop offset="100%" stopColor="rgba(218,199,166,0.22)" />
+                    <stop offset="0%" stopColor="rgba(255,250,240,0.28)" />
+                    <stop offset="100%" stopColor="rgba(202,180,144,0.26)" />
                   </linearGradient>
                   <linearGradient id="rightFlapShade" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="rgba(222,204,172,0.18)" />
-                    <stop offset="100%" stopColor="rgba(164,132,88,0.26)" />
+                    <stop offset="0%" stopColor="rgba(210,190,156,0.2)" />
+                    <stop offset="100%" stopColor="rgba(154,122,78,0.28)" />
                   </linearGradient>
                   <linearGradient id="bottomFlapShade" x1="50%" y1="0%" x2="50%" y2="100%">
-                    <stop offset="0%" stopColor="rgba(255,252,244,0.36)" />
-                    <stop offset="100%" stopColor="rgba(182,150,104,0.24)" />
+                    <stop offset="0%" stopColor="rgba(255,250,238,0.28)" />
+                    <stop offset="100%" stopColor="rgba(170,138,94,0.26)" />
                   </linearGradient>
-                  <linearGradient id="topFlapBody" x1="20%" y1="0%" x2="80%" y2="100%">
-                    <stop offset="0%" stopColor="#fffdf7" />
-                    <stop offset="55%" stopColor="#f7eee0" />
-                    <stop offset="100%" stopColor="#ebdcc3" />
+                  <linearGradient id="topFlapBody" x1="18%" y1="0%" x2="82%" y2="100%">
+                    <stop offset="0%" stopColor="#faf3e6" />
+                    <stop offset="52%" stopColor="#f0e5d1" />
+                    <stop offset="100%" stopColor="#e2d2b6" />
                   </linearGradient>
-                  <filter id="flapCastShadow" x="-10%" y="-10%" width="120%" height="140%">
-                    <feDropShadow dx="1" dy="5" stdDeviation="4.5" floodColor="#5c4220" floodOpacity="0.24" />
-                  </filter>
-                  <filter id="waxCastShadow" x="-40%" y="-40%" width="180%" height="180%">
-                    <feDropShadow dx="3" dy="7" stdDeviation="5" floodColor="#3b0c12" floodOpacity="0.46" />
+                  <filter id="flapCastShadow" x="-12%" y="-12%" width="124%" height="148%">
+                    <feDropShadow
+                      dx="1.5"
+                      dy="5.5"
+                      stdDeviation="4.8"
+                      floodColor="#513819"
+                      floodOpacity="0.28"
+                    />
                   </filter>
                 </defs>
 
@@ -177,21 +185,21 @@ export function PortalReveal({
                 <polygon points="360,0 176,122 360,237" fill="url(#rightFlapShade)" />
                 <polygon points="0,237 180,108 360,237" fill="url(#bottomFlapShade)" />
 
-                {/* Diagonal pocket fold creases */}
+                {/* Soft diagonal pocket fold creases */}
                 <path
                   d="M0,237 L180,108 L360,237"
                   fill="none"
-                  stroke="rgba(116,86,48,0.22)"
+                  stroke="rgba(108,78,42,0.24)"
                   strokeWidth="1.2"
                 />
                 <path
                   d="M1,237 L180,109.5 L359,237"
                   fill="none"
-                  stroke="rgba(255,253,248,0.65)"
-                  strokeWidth="0.9"
+                  stroke="rgba(255,251,242,0.62)"
+                  strokeWidth="0.85"
                 />
 
-                {/* Top triangular flap with soft cast shadow onto lower pocket */}
+                {/* Top triangular flap with soft directional cast shadow */}
                 <g filter="url(#flapCastShadow)">
                   <path
                     d="M0,0 L360,0 L189,129 Q180,136 171,129 Z"
@@ -203,38 +211,38 @@ export function PortalReveal({
                 <path
                   d="M14,2 L173,121 Q180,126 187,121 L346,2"
                   fill="none"
-                  stroke="rgba(146,116,72,0.28)"
+                  stroke="rgba(138,108,64,0.3)"
                   strokeWidth="1.1"
                 />
                 <path
                   d="M16.5,2 L174.5,119.5 Q180,123.5 185.5,119.5 L343.5,2"
                   fill="none"
-                  stroke="rgba(255,253,248,0.75)"
-                  strokeWidth="0.9"
+                  stroke="rgba(255,251,242,0.72)"
+                  strokeWidth="0.85"
                 />
               </svg>
 
               {/* Corner debossed letterpress addressing — anchored via flex inside grid cell */}
               <div className="pointer-events-none col-start-1 row-start-1 flex h-full w-full items-end justify-between px-4 pb-3 select-none">
                 <div className="text-left leading-tight">
-                  <span className="block font-display text-[10px] text-[#7c6649]/65">
+                  <span className="block font-display text-[10px] text-[#745e42]/65">
                     To
                   </span>
-                  <span className="font-display text-[12px] font-semibold tracking-[-0.01em] text-[#5e4a32]/82">
+                  <span className="font-display text-[12px] font-semibold tracking-[-0.01em] text-[#56432d]/82">
                     Secret Santa
                   </span>
                 </div>
                 <div className="text-right leading-tight">
-                  <span className="block font-display text-[10px] text-[#7c6649]/65">
+                  <span className="block font-display text-[10px] text-[#745e42]/65">
                     From
                   </span>
-                  <span className="font-display text-[12px] font-semibold tracking-[-0.01em] text-[#5e4a32]/82">
+                  <span className="font-display text-[12px] font-semibold tracking-[-0.01em] text-[#56432d]/82">
                     XploR XR
                   </span>
                 </div>
               </div>
 
-              {/* Center interactive sculpted red wax seal (aligned cleanly via grid!) */}
+              {/* Center monochrome sculpted beeswax seal (no cartoon white text!) */}
               <motion.button
                 type="button"
                 aria-label="Press and hold the wax seal to open your Secret Santa envelope"
@@ -242,116 +250,188 @@ export function PortalReveal({
                 onPointerUp={handleSealUp}
                 onPointerLeave={handleSealUp}
                 onPointerCancel={handleSealUp}
-                animate={
-                  sealPressed
-                    ? { scale: 0.92 }
-                    : { scale: 1 }
-                }
+                animate={sealPressed ? { scale: 0.92 } : { scale: 1 }}
                 transition={{ type: "spring", stiffness: 600, damping: 26, mass: 0.5 }}
-                className="col-start-1 row-start-1 mt-[6%] flex h-[88px] w-[88px] cursor-pointer touch-none select-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                className="col-start-1 row-start-1 mt-[6%] flex h-[92px] w-[92px] cursor-pointer touch-none select-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
                 style={{
                   filter: sealPressed
-                    ? "drop-shadow(1px 3px 6px rgba(42, 6, 12, 0.6)) drop-shadow(0 0 18px rgba(246, 196, 83, 0.35))"
-                    : "drop-shadow(3px 8px 10px rgba(42, 6, 12, 0.52))",
+                    ? "drop-shadow(1px 3px 6px rgba(42, 6, 12, 0.62)) drop-shadow(0 0 18px rgba(246, 196, 83, 0.35))"
+                    : "drop-shadow(4px 9px 11px rgba(42, 6, 12, 0.56))",
                 }}
               >
-                <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
+                <svg viewBox="0 0 128 128" className="h-full w-full" aria-hidden="true">
                   <defs>
-                    <radialGradient id="s1WaxBase" cx="34%" cy="28%" r="68%">
-                      <stop offset="0%" stopColor="#ee4a65" />
-                      <stop offset="42%" stopColor="#cb223e" />
-                      <stop offset="76%" stopColor="#941227" />
-                      <stop offset="100%" stopColor="#5c0716" />
+                    {/* Rich real-wax crimson gradients */}
+                    <radialGradient id="s1WaxBody" cx="35%" cy="29%" r="68%">
+                      <stop offset="0%" stopColor="#df3550" />
+                      <stop offset="38%" stopColor="#bf1f39" />
+                      <stop offset="72%" stopColor="#8f1125" />
+                      <stop offset="92%" stopColor="#a91a32" />
+                      <stop offset="100%" stopColor="#580714" />
                     </radialGradient>
-                    <radialGradient id="s1WaxBasin" cx="40%" cy="34%" r="62%">
-                      <stop offset="0%" stopColor="#a3152c" />
-                      <stop offset="68%" stopColor="#c8243f" />
-                      <stop offset="100%" stopColor="#720c1e" />
+                    <radialGradient id="s1WaxValley" cx="42%" cy="36%" r="64%">
+                      <stop offset="0%" stopColor="#941226" />
+                      <stop offset="68%" stopColor="#b91d36" />
+                      <stop offset="100%" stopColor="#690a1a" />
                     </radialGradient>
-                    <linearGradient id="s1WaxRimShine" x1="15%" y1="5%" x2="85%" y2="95%">
-                      <stop offset="0%" stopColor="rgba(255,235,230,0.58)" />
-                      <stop offset="32%" stopColor="rgba(255,215,210,0.16)" />
-                      <stop offset="70%" stopColor="rgba(60,4,14,0)" />
-                    </linearGradient>
+                    <radialGradient id="s1WaxRimGlow" cx="30%" cy="22%" r="48%">
+                      <stop offset="0%" stopColor="rgba(255,214,210,0.44)" />
+                      <stop offset="48%" stopColor="rgba(255,190,192,0.12)" />
+                      <stop offset="100%" stopColor="rgba(255,190,192,0)" />
+                    </radialGradient>
+                    {/* Subtle organic surface grain so wax never looks like flat plastic */}
+                    <filter id="waxGrain" x="-5%" y="-5%" width="110%" height="110%">
+                      <feTurbulence
+                        type="fractalNoise"
+                        baseFrequency="0.14"
+                        numOctaves="2"
+                        seed="7"
+                        result="noise"
+                      />
+                      <feColorMatrix
+                        type="matrix"
+                        values="0 0 0 0 0.25  0 0 0 0 0.02  0 0 0 0 0.05  0 0 0 0.14 0"
+                        in="noise"
+                        result="tinted"
+                      />
+                      <feComposite in="tinted" in2="SourceGraphic" operator="atop" />
+                    </filter>
                   </defs>
 
-                  {/* Organic hand-poured melted wax silhouette */}
-                  <path
-                    d="M60 6 C73 5, 84 11, 94 18 C105 26, 113 38, 112 52 C115 66, 109 81, 99 93 C89 105, 74 112, 60 112 C45 114, 30 107, 20 96 C9 85, 5 70, 7 55 C5 40, 12 24, 24 16 C35 8, 47 7, 60 6 Z"
-                    fill="url(#s1WaxBase)"
-                  />
+                  <g filter="url(#waxGrain)">
+                    {/* Organic hand-poured melted wax silhouette with natural uneven lobes */}
+                    <path
+                      d="M64 7 C77 5, 86 12, 95 16 C105 21, 114 31, 116 42 C119 52, 121 63, 116 74 C112 85, 108 98, 97 106 C87 114, 75 121, 61 119 C48 121, 35 113, 25 104 C15 95, 8 81, 9 67 C6 54, 11 40, 18 29 C25 18, 36 13, 47 9 C53 7, 59 8, 64 7 Z"
+                      fill="url(#s1WaxBody)"
+                    />
 
-                  {/* Soft wet specular sheen wrapping upper-left wax lobe */}
-                  <path
-                    d="M25 26 C37 11, 66 9, 86 21 C72 24, 46 22, 27 44 C22 39, 20 32, 25 26 Z"
-                    fill="url(#s1WaxRimShine)"
-                  />
-                  {/* Micro pinpoint studio catchlight */}
-                  <ellipse
-                    cx="40"
-                    cy="24"
-                    rx="7"
-                    ry="2.6"
-                    transform="rotate(-24 40 24)"
-                    fill="rgba(255,244,240,0.62)"
-                  />
+                    {/* Thick soft melted wax sheen on upper-left rolled rim */}
+                    <path
+                      d="M22 36 C28 19, 52 9, 77 14 C64 21, 41 25, 29 48 C24 44, 21 41, 22 36 Z"
+                      fill="url(#s1WaxRimGlow)"
+                    />
 
-                  {/* Pillowy raised inner rim */}
-                  <circle
-                    cx="60"
-                    cy="59"
-                    r="38"
-                    fill="none"
-                    stroke="rgba(255,204,208,0.34)"
-                    strokeWidth="3.2"
-                  />
-                  <circle
-                    cx="60"
-                    cy="59"
-                    r="35.5"
-                    fill="url(#s1WaxBasin)"
-                    stroke="rgba(72,4,16,0.48)"
-                    strokeWidth="1.8"
-                  />
+                    {/* Outer pillowy ridge ring */}
+                    <circle
+                      cx="64"
+                      cy="63"
+                      r="41.5"
+                      fill="none"
+                      stroke="rgba(255,196,198,0.22)"
+                      strokeWidth="4.5"
+                    />
+                    <circle
+                      cx="64"
+                      cy="63"
+                      r="39"
+                      fill="none"
+                      stroke="rgba(68,4,15,0.52)"
+                      strokeWidth="2.2"
+                    />
 
-                  {/* Upright embossed XR monogram */}
-                  <text
-                    x="60"
-                    y="67"
-                    textAnchor="middle"
-                    fontFamily="Georgia, serif"
-                    fontStyle="italic"
-                    fontWeight="700"
-                    fontSize="28"
-                    fill="rgba(255,232,226,0.88)"
-                    style={{
-                      filter: "drop-shadow(1px 1.5px 1px rgba(58,4,14,0.82))",
-                    }}
-                  >
-                    XR
-                  </text>
+                    {/* Recessed circular stamp basin */}
+                    <circle
+                      cx="64"
+                      cy="63"
+                      r="36.5"
+                      fill="url(#s1WaxValley)"
+                    />
+
+                    {/* Fine inner debossed seal ring */}
+                    <circle
+                      cx="64"
+                      cy="63"
+                      r="31"
+                      fill="none"
+                      stroke="rgba(68,4,15,0.4)"
+                      strokeWidth="1.4"
+                    />
+                    <circle
+                      cx="63.3"
+                      cy="62.3"
+                      r="31"
+                      fill="none"
+                      stroke="rgba(255,180,185,0.18)"
+                      strokeWidth="1.1"
+                    />
+
+                    {/* True monochrome wax-relief XR monogram (NO bright white ink!) */}
+                    {/* Cast shadow side (bottom-right) */}
+                    <text
+                      x="65.2"
+                      y="73.2"
+                      textAnchor="middle"
+                      fontFamily="Georgia, serif"
+                      fontStyle="italic"
+                      fontWeight="700"
+                      fontSize="31"
+                      fill="rgba(54, 4, 12, 0.72)"
+                    >
+                      XR
+                    </text>
+                    {/* Lit bevel edge (top-left) */}
+                    <text
+                      x="62.8"
+                      y="70.8"
+                      textAnchor="middle"
+                      fontFamily="Georgia, serif"
+                      fontStyle="italic"
+                      fontWeight="700"
+                      fontSize="31"
+                      fill="rgba(252, 168, 178, 0.48)"
+                    >
+                      XR
+                    </text>
+                    {/* Main embossed crimson wax face */}
+                    <text
+                      x="64"
+                      y="72"
+                      textAnchor="middle"
+                      fontFamily="Georgia, serif"
+                      fontStyle="italic"
+                      fontWeight="700"
+                      fontSize="31"
+                      fill="#bc1e37"
+                    >
+                      XR
+                    </text>
+
+                    {/* Tiny subtle specular gleam along top-left rim */}
+                    <path
+                      d="M36 27 Q52 17 70 20"
+                      fill="none"
+                      stroke="rgba(255,228,224,0.42)"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                  </g>
                 </svg>
               </motion.button>
             </div>
           </motion.div>
 
-          {/* Hesitation instruction: hidden initially, fades in ONLY after 2s idle */}
+          {/* Hesitation instruction: hidden strictly until 2s idle, sits beside the envelope */}
           <motion.p
             aria-live="polite"
-            initial={false}
+            data-testid="hesitation-hint"
+            initial={{ opacity: 0, y: 6 }}
             animate={{
               opacity: showHint ? 1 : 0,
               y: showHint ? 0 : 6,
             }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="min-h-[20px] text-center text-[13px] font-medium tracking-[0.01em] text-cream/72"
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="flex min-h-[20px] items-center justify-center gap-2 text-center text-[13px] font-medium tracking-[0.01em] text-cream/76"
           >
-            Press &amp; hold the seal
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-gold/80"
+            />
+            <span>Hold the wax seal for 1.2s</span>
           </motion.p>
         </section>
 
-        {/* ZONE 3: ACTION (BOTTOM 20%, THUMB REACH) */}
-        <footer className="flex flex-col items-center justify-start gap-3 pt-2 text-center">
+        {/* ZONE 3: ACTION (BOTTOM 20%, THUMB REACH, GENEROUS 8PX RHYTHM) */}
+        <footer className="flex flex-col items-center justify-start gap-4 pt-2 text-center">
           <motion.button
             type="button"
             onPointerDown={handleSealDown}
@@ -364,13 +444,13 @@ export function PortalReveal({
             }}
             whileTap={{ scale: 0.96 }}
             transition={{ type: "spring", stiffness: 520, damping: 28 }}
-            className="inline-flex min-h-[48px] w-full max-w-[264px] items-center justify-center gap-2 rounded-full border border-cream/20 bg-surface/80 px-6 text-[14px] font-medium tracking-[0.01em] text-cream shadow-[0_8px_28px_rgba(2,3,12,0.55)] backdrop-blur-md transition-colors hover:border-gold/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            className="inline-flex min-h-[48px] w-full max-w-[264px] items-center justify-center gap-2.5 rounded-full border border-cream/22 bg-surface/85 px-6 text-[14px] font-medium tracking-[0.01em] text-cream shadow-[0_10px_30px_rgba(2,3,12,0.58)] backdrop-blur-md transition-colors hover:border-gold/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
             <span
               aria-hidden="true"
-              className="h-2.5 w-2.5 rounded-full bg-seal-red shadow-[0_0_8px_rgba(200,36,63,0.85)]"
+              className="h-2.5 w-2.5 rounded-full bg-seal-red shadow-[0_0_8px_rgba(200,36,63,0.88)]"
             />
-            <span>Hold the seal to open</span>
+            <span>Break the seal</span>
           </motion.button>
 
           <button
@@ -380,11 +460,11 @@ export function PortalReveal({
             Reveal without animation
           </button>
 
-          <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-cream/35">
+          <span className="mt-auto text-[10px] font-medium uppercase tracking-[0.22em] text-cream/32">
             XploR XR · VNRVJIET
           </span>
         </footer>
-      </main>
+      </div>
     </div>
   );
 }

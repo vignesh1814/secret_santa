@@ -320,4 +320,55 @@ describe("santa-solver — A7 Pruning, locked sub-cycles, blind errors & truncat
       expect((err as SolverError).code).toBe("NO_VALID_DRAW");
     }
   });
+
+  it("handles dense n=20 multi-dropout sequentially while preserving all invariants", () => {
+    const ids = makeIds(20);
+    const rng = makeSeededRng(777);
+    const exclusions: Exclusion[] = [];
+    for (let i = 0; i < 20; i++) {
+      for (let j = i + 1; j < 20; j++) {
+        if (rng(100) < 15) exclusions.push({ from: ids[i], to: ids[j], mutual: true });
+      }
+    }
+
+    let current = generateDraw(ids, exclusions, "auto", makeSeededRng(2026)).assignment;
+    let remaining = [...ids];
+    for (let drop = 0; drop < 4; drop++) {
+      const victim = remaining[remaining.length - 1];
+      // Lock 4 safe givers that are neither victim nor pointing to victim
+      const locked = remaining.filter((id) => id !== victim && current[id] !== victim).slice(0, 4);
+      const res = removeParticipant(current, victim, exclusions, locked, "auto", makeSeededRng(drop + 10));
+      remaining = remaining.filter((id) => id !== victim);
+      assertValidAssignment(res.assignment, remaining, exclusions, res.modeUsed, locked, current);
+      current = res.assignment;
+    }
+    expect(Object.keys(current)).toHaveLength(16);
+  });
+
+  it("ISS-001 regression: 1-break exclusion repair uses 0 DFS & 6-break is non-truncated exact 6 changes", () => {
+    const ids = makeIds(20);
+    const current = makeCycle(ids);
+
+    const t1: SolverTelemetry = { dfsCalls: 0, tierUsed: "" };
+    const r1 = repairAfterExclusionChange(
+      current,
+      [{ from: "p3", to: "p4", mutual: false }],
+      [],
+      "auto",
+      makeSeededRng(42),
+      { telemetry: t1 },
+    );
+    expect(t1.tierUsed).toBe("tier2_3opt");
+    expect(t1.dfsCalls).toBe(0);
+    expect(r1.changedGiverIds).toHaveLength(3);
+
+    const ex6: Exclusion[] = [];
+    for (let b = 0; b < 6; b++) {
+      const idx = (b * 3) % 20;
+      ex6.push({ from: ids[idx], to: ids[(idx + 1) % 20], mutual: false });
+    }
+    const r6 = repairAfterExclusionChange(current, ex6, [], "auto", makeSeededRng(43));
+    expect(r6.truncated).toBe(false);
+    expect(r6.changedGiverIds).toHaveLength(6);
+  });
 });

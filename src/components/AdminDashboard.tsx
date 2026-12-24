@@ -63,8 +63,15 @@ export function AdminDashboard() {
   const [message, setMessage] = useState<string | null>(null);
   const [whatsappNudge, setWhatsappNudge] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "pending" | "no_wishlist" | "unopened"
+  >("all");
+  const [confirmingRedraw, setConfirmingRedraw] = useState(false);
 
   const loadOverview = useCallback(async () => {
+    setRefreshing(true);
     try {
       const res = await fetch("/api/admin/overview", { cache: "no-store" });
       if (!res.ok) {
@@ -83,6 +90,8 @@ export function AdminDashboard() {
       }
     } catch {
       setLoadError("Network error loading dashboard.");
+    } finally {
+      setRefreshing(false);
     }
   }, []);
 
@@ -186,10 +195,11 @@ export function AdminDashboard() {
             </Link>
             <button
               type="button"
+              disabled={busy || refreshing}
               onClick={() => void loadOverview()}
-              className="rounded-lg bg-surface px-3 py-1.5 text-cream/90 hover:bg-[#1e2652]"
+              className="rounded-lg bg-surface px-3 py-1.5 text-cream/90 hover:bg-[#1e2652] disabled:cursor-not-allowed disabled:opacity-55"
             >
-              Refresh
+              {refreshing ? "Refreshing…" : "Refresh"}
             </button>
           </nav>
         </header>
@@ -295,14 +305,14 @@ export function AdminDashboard() {
             Event Config
           </h2>
           <form onSubmit={saveConfig} className="mt-4">
-            <fieldset disabled={busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <fieldset disabled={busy || refreshing} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs text-cream/75">
                 Budget Note
                 <input
                   type="text"
                   value={budgetNote}
                   onChange={(e) => setBudgetNote(e.target.value)}
-                  className="rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus:border-gold focus:outline-none"
+                  className="min-h-[40px] rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-cream/75">
@@ -311,7 +321,7 @@ export function AdminDashboard() {
                   type="datetime-local"
                   value={revealAtIst}
                   onChange={(e) => setRevealAtIst(e.target.value)}
-                  className="rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus:border-gold focus:outline-none"
+                  className="min-h-[40px] rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-cream/75">
@@ -323,7 +333,7 @@ export function AdminDashboard() {
                       e.target.value as "auto" | "single_cycle" | "no_two_cycles",
                     )
                   }
-                  className="rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus:border-gold focus:outline-none"
+                  className="min-h-[40px] rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
                 >
                   <option value="auto">auto</option>
                   <option value="single_cycle">single_cycle</option>
@@ -337,7 +347,7 @@ export function AdminDashboard() {
                   value={newJoinCode}
                   onChange={(e) => setNewJoinCode(e.target.value)}
                   placeholder="Leave blank to keep current"
-                  className="rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none"
+                  className="min-h-[40px] rounded-lg border border-cream/18 bg-night/75 px-3 py-2 text-sm text-cream placeholder:text-cream/40 focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
                 />
               </label>
               <label className="flex items-center gap-2 text-xs text-cream/85 sm:pt-2">
@@ -381,81 +391,178 @@ export function AdminDashboard() {
             </p>
           </div>
           <div className="flex flex-col gap-2.5">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void runDraw(false)}
-              className="w-full rounded-lg bg-seal-red px-4 py-2.5 text-sm font-semibold text-cream hover:bg-[#d82c48] disabled:opacity-50"
-            >
-              Run Draw
-            </button>
-            {data.event.status === "drawn" && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm("Overwrite the existing draw?")) {
-                    void runDraw(true);
-                  }
-                }}
-                className="w-full rounded-lg border border-cream/25 px-4 py-2 text-xs font-medium text-cream/85 hover:border-gold hover:text-gold disabled:opacity-50"
-              >
-                Confirm Redraw
-              </button>
+            {data.event.status === "open" ? (
+              <>
+                <button
+                  type="button"
+                  disabled={busy || refreshing || data.metrics.total_active < 3}
+                  onClick={() => void runDraw(false)}
+                  className="min-h-[44px] w-full rounded-lg bg-seal-red px-4 py-2.5 text-sm font-semibold text-cream hover:bg-[#d82c48] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  Run Draw
+                </button>
+                {data.metrics.total_active < 3 && (
+                  <p className="text-[11px] text-gold/85">
+                    Need at least 3 active members ({data.metrics.total_active}/3).
+                  </p>
+                )}
+              </>
+            ) : data.event.status === "drawn" ? (
+              confirmingRedraw ? (
+                <div className="flex flex-col gap-2 rounded-lg border border-seal-red/50 bg-seal-red/12 p-3 text-xs text-cream">
+                  <span>Overwrite the existing draw?</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busy || refreshing}
+                      onClick={() => setConfirmingRedraw(false)}
+                      className="min-h-[36px] flex-1 rounded-md border border-cream/25 px-2.5 py-1 text-cream/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || refreshing}
+                      onClick={() => {
+                        setConfirmingRedraw(false);
+                        void runDraw(true);
+                      }}
+                      className="min-h-[36px] flex-1 rounded-md bg-seal-red px-2.5 py-1 font-semibold text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50"
+                    >
+                      Yes, Redraw
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy || refreshing}
+                  onClick={() => setConfirmingRedraw(true)}
+                  className="min-h-[44px] w-full rounded-lg border border-cream/25 px-4 py-2 text-xs font-medium text-cream/85 hover:border-gold hover:text-gold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  Confirm Redraw
+                </button>
+              )
+            ) : (
+              <p className="text-xs text-cream/60">
+                Event is archived. Drawing is disabled.
+              </p>
             )}
           </div>
         </section>
       </div>
 
-      {/* Blind Nudge List — Plain Scrollable Table */}
+      {/* Blind Nudge List — Plain Scrollable Table with Search, Filter & Mobile Scroll Cue */}
       <section className="rounded-2xl border border-cream/12 bg-surface p-5">
-        <h2 className="font-display text-lg font-medium text-cream">
-          Blind Nudge List{" "}
-          <span className="font-sans text-xs font-normal text-cream/55">
-            (Zero pairing data)
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-medium text-cream">
+            Blind Nudge List{" "}
+            <span className="font-sans text-xs font-normal text-cream/60">
+              (Zero pairing data)
+            </span>
+          </h2>
+          <span className="text-[11px] text-gold/80 md:hidden">
+            Swipe table sideways →
           </span>
-        </h2>
-        {data.members.length === 0 ? (
-          <p className="mt-3 text-xs text-cream/60">No participants have joined yet.</p>
-        ) : (
-          <div className="mt-3 overflow-x-auto rounded-lg border border-cream/10">
-            <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-              <thead className="bg-night/80 text-[10px] uppercase tracking-wider text-cream/65">
-                <tr>
-                  <th className="px-3 py-2.5 font-medium">Name</th>
-                  <th className="px-3 py-2.5 font-medium">Email</th>
-                  <th className="px-3 py-2.5 font-medium">Joined (IST)</th>
-                  <th className="px-3 py-2.5 font-medium">Active</th>
-                  <th className="px-3 py-2.5 font-medium">Wishlist</th>
-                  <th className="px-3 py-2.5 font-medium">Opened</th>
-                  <th className="px-3 py-2.5 font-medium">Bought</th>
-                  <th className="px-3 py-2.5 font-medium">Checked In</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-cream/10 text-cream/88">
-                {data.members.map((m) => (
-                  <tr key={m.id} className="hover:bg-night/35">
-                    <td className="px-3 py-2.5 font-medium text-cream">{m.name}</td>
-                    <td className="px-3 py-2.5 text-cream/65">{m.email}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-cream/65">
-                      {formatUtcToIstDisplay(m.created_at)}
-                    </td>
-                    <td className="px-3 py-2.5">{m.active ? "Yes" : "No"}</td>
-                    <td className="px-3 py-2.5">{m.has_wishlist ? "Yes" : "No"}</td>
-                    <td className="px-3 py-2.5">{m.match_opened ? "Yes" : "No"}</td>
-                    <td className="px-3 py-2.5">{m.gift_bought ? "Yes" : "No"}</td>
-                    <td className="px-3 py-2.5">{m.checked_in ? "Yes" : "No"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <input
+            type="search"
+            aria-label="Search participants by name or email"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search name or email…"
+            className="min-h-[38px] w-full rounded-lg border border-cream/18 bg-night/75 px-3 py-1.5 text-xs text-cream placeholder:text-cream/40 focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 sm:max-w-[240px]"
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["all", "All"],
+                ["active", "Active"],
+                ["pending", "Pending"],
+                ["no_wishlist", "No Wishlist"],
+                ["unopened", "Unopened"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className={`min-h-[32px] rounded-full px-3 py-1 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                  statusFilter === key
+                    ? "bg-gold text-night"
+                    : "border border-cream/15 bg-night/60 text-cream/75 hover:border-cream/35"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        )}
+        </div>
+
+        {(() => {
+          const q = searchQuery.trim().toLowerCase();
+          const filtered = data.members.filter((m) => {
+            if (q && !m.name.toLowerCase().includes(q) && !m.email.toLowerCase().includes(q)) {
+              return false;
+            }
+            if (statusFilter === "active") return m.active;
+            if (statusFilter === "pending") return !m.active;
+            if (statusFilter === "no_wishlist") return m.active && !m.has_wishlist;
+            if (statusFilter === "unopened") return m.active && !m.match_opened;
+            return true;
+          });
+          if (filtered.length === 0) {
+            return (
+              <p className="mt-3 text-xs text-cream/60">
+                {data.members.length === 0
+                  ? "No participants have joined yet."
+                  : "No participants match the current filter."}
+              </p>
+            );
+          }
+          return (
+            <div className="mt-3 overflow-x-auto rounded-lg border border-cream/10">
+              <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                <thead className="bg-night/80 text-[11px] uppercase tracking-wider text-cream/65">
+                  <tr>
+                    <th className="px-3 py-2.5 font-medium">Name</th>
+                    <th className="px-3 py-2.5 font-medium">Email</th>
+                    <th className="px-3 py-2.5 font-medium">Joined (IST)</th>
+                    <th className="px-3 py-2.5 font-medium">Active</th>
+                    <th className="px-3 py-2.5 font-medium">Wishlist</th>
+                    <th className="px-3 py-2.5 font-medium">Opened</th>
+                    <th className="px-3 py-2.5 font-medium">Bought</th>
+                    <th className="px-3 py-2.5 font-medium">Checked In</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-cream/10 text-cream/88">
+                  {filtered.map((m) => (
+                    <tr key={m.id} className="hover:bg-night/35">
+                      <td className="px-3 py-2.5 font-medium text-cream">{m.name}</td>
+                      <td className="px-3 py-2.5 text-cream/65">{m.email}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-cream/65">
+                        {formatUtcToIstDisplay(m.created_at)}
+                      </td>
+                      <td className="px-3 py-2.5">{m.active ? "Yes" : "No"}</td>
+                      <td className="px-3 py-2.5">{m.has_wishlist ? "Yes" : "No"}</td>
+                      <td className="px-3 py-2.5">{m.match_opened ? "Yes" : "No"}</td>
+                      <td className="px-3 py-2.5">{m.gift_bought ? "Yes" : "No"}</td>
+                      <td className="px-3 py-2.5">{m.checked_in ? "Yes" : "No"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </section>
 
       <ClubOpsDrawer
         data={data}
         strategy={strategy}
+        overviewBusy={busy || refreshing}
         onResult={async (msg, nudge) => {
           setMessage(msg);
           if (nudge !== undefined) setWhatsappNudge(nudge);

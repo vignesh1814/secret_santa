@@ -129,6 +129,62 @@
   animation: portalPulse 7.5s ease-in-out infinite;
 }
 
+/* Slow northern aurora horizon shimmer */
+@keyframes auroraDrift {
+  0%, 100% {
+    transform: translate3d(-3%, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.05);
+    opacity: 0.96;
+  }
+}
+
+.aurora-drift {
+  will-change: transform, opacity;
+  animation: auroraDrift 18s ease-in-out infinite;
+}
+
+/* Twinkling distant stars */
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.2);
+  }
+}
+
+.twinkle-star {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fffaf0 0%, rgba(210, 232, 255, 0.25) 70%, transparent 100%);
+  pointer-events: none;
+  animation: starTwinkle var(--tw-dur, 4s) ease-in-out var(--tw-delay, 0s) infinite;
+}
+
+/* Warm out-of-focus holiday fairy-light bokeh orbs */
+@keyframes bokehFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+.bokeh-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(22px);
+  pointer-events: none;
+  will-change: transform;
+  animation: bokehFloat var(--bk-dur, 12s) ease-in-out var(--bk-delay, 0s) infinite;
+}
+
 /* Gentle floating envelope idle */
 @keyframes envelopeFloat {
   0%, 100% {
@@ -172,6 +228,9 @@
 @media (prefers-reduced-motion: reduce) {
   .snowflake,
   .portal-glow-orb,
+  .aurora-drift,
+  .twinkle-star,
+  .bokeh-orb,
   .envelope-float,
   .confetti-piece {
     animation: none !important;
