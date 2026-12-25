@@ -1,0 +1,236 @@
+.scene {
+  --size: min(31dvh, 27vw);
+  --x: 23%;
+  --y: 53%;
+  position: fixed;
+  width: 100vw;
+  inset: 0;
+  z-index: 50;
+  isolation: isolate;
+  overflow: hidden;
+  background: #240e1d;
+  user-select: none;
+}
+.village,
+.snow,
+.scene::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Christmas Eve (1878). Original artwork and sources in /christmas/credits.txt */
+.village {
+  background:
+    radial-gradient(ellipse 45% 75% at 18% 40%, #130f2ccb, transparent 70%),
+    linear-gradient(125deg, #440919ec 0%, #5910249c 25%, transparent 57%),
+    linear-gradient(
+      0deg,
+      #2c081c70,
+      transparent 23%,
+      transparent 75%,
+      #1d061765
+    ),
+    url(/christmas/christmas-eve-1878.jpg) center 57% / cover no-repeat;
+  transform-origin: var(--x) var(--y);
+}
+.village::after {
+  content: "";
+  position: absolute;
+  inset: clamp(11px, 1.3vw, 22px);
+  border: 1px solid #ffdb9180;
+  outline: 1px solid #ffeab745;
+  outline-offset: 4px;
+}
+.light {
+  height: 100%;
+  background:
+    radial-gradient(ellipse 16% 26% at 74% 50%, #ff99385c, transparent),
+    radial-gradient(ellipse 10% 15% at 56% 72%, #ffad4870, transparent);
+  mix-blend-mode: screen;
+  animation: shimmer 4s ease-in-out infinite alternate;
+}
+@keyframes shimmer {
+  from {
+    opacity: 0.18;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+.greeting span {
+  display: block;
+  font-size: 0.8em;
+  padding-right: 0.37em;
+}
+.greeting {
+  position: absolute;
+  left: var(--x);
+  top: 21.5%;
+  translate: -50% -50%;
+  rotate: -4deg;
+  width: max-content;
+  font:
+    400 min(9.2vw, 14.5dvh) / 0.91 "Great Vibes",
+    cursive;
+  color: #ffedbf;
+  text-shadow:
+    0 1px 0 #e9af56,
+    0 4px 14px #2d0415,
+    0 0 32px #ffdf9866;
+  text-align: center;
+  animation: greet 1.1s ease-out both;
+}
+
+.medallion {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  top: var(--y);
+  left: var(--x);
+  translate: -50% -50%;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(
+    circle,
+    #481021 44%,
+    #bc793d55 55%,
+    transparent 70%
+  );
+}
+.logo {
+  position: absolute;
+  inset: 6%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  border-radius: 50%;
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.85, 0.3, 1.4),
+    filter 0.4s;
+}
+.still {
+  filter: grayscale(1) sepia(1);
+  width: 68%;
+  border-radius: 50%;
+}
+.medallion:is(:hover, :focus-visible) .logo {
+  transform: scale(1.06);
+  filter: brightness(1.25);
+}
+.medallion:active .logo {
+  transform: scale(0.91);
+  transition-duration: 0.1s;
+}
+
+/* Use the original 1901 engraving as a gilded border. */
+.holly {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: circle(49.5%);
+  filter: brightness(1.2);
+  background: linear-gradient(
+    135deg,
+    #e89e46,
+    #fff6c2 33%,
+    #e99d43 55%,
+    #fff8ce 74%,
+    #df9834
+  );
+  mask-image: linear-gradient(black, black), url(/christmas/holly-1901.png);
+  mask-size: 100% 100%;
+  mask-mode: alpha, luminance;
+  mask-composite: subtract;
+  transition: transform 0.65s;
+}
+.medallion:is(:hover, :focus-visible) .holly {
+  transform: rotate(10deg) scale(1.08);
+}
+.sound {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  top: max(20px, env(safe-area-inset-top));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #240e1dbb;
+  border: 1px solid #ffe3aa80;
+  color: #fff1ce;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+.sound:hover {
+  background: #66132d;
+}
+.scene button:focus-visible {
+  outline: 3px solid #ffdd86;
+  outline-offset: 4px;
+}
+
+.scene[data-opening="true"] {
+  box-shadow:
+    0 3px 1px #fee5ae,
+    0 24px 54px #16020bb0;
+  pointer-events: none;
+}
+.scene[data-opening="true"] .sound {
+  visibility: hidden;
+}
+@keyframes greet {
+  from {
+    opacity: 0;
+    transform: translateY(12%) scale(0.91);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .scene {
+    --x: 50%;
+    --y: 37%;
+    --size: min(49vw, 22dvh);
+  }
+  .village {
+    background:
+      radial-gradient(ellipse 56% 27% at 50% 34%, #13102cbb, transparent),
+      linear-gradient(
+        180deg,
+        #30071899,
+        #490c1dec 26%,
+        #451322 41% 47.5%,
+        #4b1521ba 52%,
+        transparent 63%
+      ),
+      url(/christmas/christmas-eve-1878.jpg) 57% bottom / max(100vw, 72dvh)
+        53.2% no-repeat,
+      url(/christmas/christmas-eve-1878.jpg) 8% top / auto 180% no-repeat;
+  }
+  .light {
+    background: radial-gradient(
+      ellipse 25% 12% at 71% 73%,
+      #ffad5060,
+      transparent
+    );
+  }
+  .greeting {
+    font-size: min(19vw, 10.8dvh);
+    top: 15%;
+  }
+  .sound {
+    right: 17px;
+    top: max(17px, env(safe-area-inset-top));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .scene *,
+  .scene::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

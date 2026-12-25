@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
-      <body className="font-sans antialiased bg-white text-slate-900">
+      <body className="min-h-[100dvh] overflow-x-hidden bg-night font-sans text-cream antialiased">
         <main>{children}</main>
       </body>
     </html>

@@ -1,0 +1,411 @@
+.letter {
+  --cream: #fbefd5;
+  position: relative;
+  width: min(100%, 535px, 66dvh);
+  aspect-ratio: 1.6;
+  perspective: 1250px;
+  isolation: isolate;
+  color: #492a20;
+  background: #641327;
+  border-radius: 5px;
+  box-shadow:
+    0 3px 1px #b99668,
+    0 31px 38px -11px #160006ab;
+  transition: transform 0.45s;
+  container-type: inline-size;
+}
+.letter[data-locked="false"][data-step="sealed"]:hover {
+  transform: rotate(-1.2deg) translateY(-5px);
+}
+.liner,
+.folds,
+.lid,
+.lid > div,
+.folds > div,
+.touch,
+.paper,
+.piece {
+  position: absolute;
+  inset: 0;
+}
+.liner,
+.lid div:last-child {
+  background:
+    linear-gradient(120deg, #a51f3599, #5c091999),
+    url(/christmas/holly-1901.png) center/15% auto repeat,
+    #8c2332;
+  background-blend-mode: normal, multiply;
+  box-shadow: inset 0 2px 20px #32171a88;
+}
+.lid {
+  height: 61%;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  z-index: 4;
+}
+.lid > div {
+  clip-path: polygon(0 0, 100% 0, 100% 3%, 52% 99%, 50% 100%, 48% 99%, 0 3%);
+  backface-visibility: hidden;
+}
+.lid > div:first-child {
+  background: linear-gradient(172deg, #fffaeb, #f6e4c4);
+  border-top: 1px solid white;
+}
+.lid > div:last-child {
+  transform: rotateY(180deg);
+  border: none;
+  box-shadow: inset 0 0 40px #37031070;
+}
+.lid > div:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 2% 1% 4%;
+  background: linear-gradient(135deg, #bd8245, #ffe392, #a46a36);
+  clip-path: polygon(0 0, 50% 98%, 100% 0, 100% 1%, 50% 99%, 0 1%);
+}
+.folds {
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 -3px 4px #4626124a);
+}
+.folds > div:first-child {
+  background: linear-gradient(120deg, #fff6dc, #d8bc92);
+  clip-path: polygon(0 0, 56% 57%, 0 100%);
+}
+.folds > div:nth-child(2) {
+  background: linear-gradient(240deg, #fff6dc, #d8bc92);
+  clip-path: polygon(100% 0, 44% 57%, 100% 100%);
+}
+.folds > div:last-child {
+  background: linear-gradient(165deg, #fff7df, #f1debb);
+  clip-path: polygon(0 98%, 48% 44%, 52% 44%, 100% 98%, 100% 100%, 0 100%);
+}
+.folds::after,
+.lid > div:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.46;
+  background: url(/christmas/prang.jpg) left top/auto 170% no-repeat;
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse 32% 65% at 8% 8%, black, transparent);
+}
+.folds::after {
+  display: none;
+}
+.address,
+.sender {
+  position: absolute;
+  z-index: 4;
+  bottom: 7%;
+  max-width: 55%;
+  text-align: left;
+}
+.address {
+  left: 6%;
+}
+.sender {
+  right: 6%;
+  text-align: right;
+}
+.letter small {
+  display: block;
+  font: italic 3cqw var(--font-display);
+  color: #855431;
+}
+.letter strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 4.3cqw var(--font-display);
+}
+.seal {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  translate: -50% -50%;
+  width: 23%;
+  aspect-ratio: 1;
+  z-index: 6;
+  filter: drop-shadow(0 4px 3px #49110e85);
+  transition: transform 0.28s;
+  pointer-events: none;
+}
+.piece {
+  background: radial-gradient(
+    ellipse at 46% 42%,
+    #ac2233 49%,
+    #79091c 55%,
+    #e95551 58%,
+    #84041c 64%,
+    #4d0010 72%
+  );
+  border-radius: 48% 52% 54% 46% /53% 45% 55% 47%;
+  box-shadow:
+    inset 2px 3px 4px #ffb19f8c,
+    inset -3px -3px 4px #4a010d;
+}
+.piece span {
+  position: absolute;
+  inset: 13%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(132deg, #db4e48, #960619 62%, #c43535);
+  border: 1px solid #fa9580;
+  box-shadow:
+    inset 1px 2px 5px #5d0216,
+    0 1px 2px #660117;
+}
+.letter .touch {
+  z-index: 7;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border-radius: 5px;
+}
+.letter:has(.touch:hover) .seal {
+  transform: scale(1.08) rotate(-6deg);
+}
+.letter:has(.touch:active) .seal {
+  transform: scale(0.92);
+}
+.prompt {
+  position: absolute;
+  top: calc(100% + 25px);
+  width: 100%;
+  text-align: center;
+  color: #ffe7ba;
+  font: italic 1.1rem var(--font-display);
+}
+.letter .paper {
+  margin: auto;
+  width: 88%;
+  height: 88%;
+  background: linear-gradient(135deg, #164f3a, #062c23);
+  position: absolute;
+  color: #ffdf9b;
+  display: grid;
+  place-items: start center;
+  box-shadow: 0 0 8px #19060988;
+  z-index: 2;
+  outline: 1px solid #e6bd75;
+  outline-offset: -8px;
+  touch-action: none;
+  transition: transform 0.72s cubic-bezier(0.2, 0.68, 0.2, 1);
+}
+.insert {
+  font:
+    400 10cqw/1.1 "Great Vibes",
+    cursive;
+  margin-top: 11%;
+}
+.letter[data-step="cracking"] .piece {
+  animation: breakSeal 0.64s cubic-bezier(0.25, 0.8, 0.35, 1) both;
+}
+@keyframes breakSeal {
+  10% {
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.52), calc(var(--dy) * 0.52))
+      rotate(var(--spin));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--spin)) scale(0.56);
+  }
+}
+.letter:not([data-step="sealed"], [data-step="cracking"]) .seal {
+  display: none;
+}
+.letter:is([data-step="opening"], [data-step="pull"], [data-step="card_zoom"])
+  .lid {
+  transform: rotateX(178deg);
+  z-index: 1;
+  filter: none;
+  transition:
+    transform 0.7s ease-in-out,
+    z-index 0s 0.33s,
+    filter 0.3s;
+}
+.letter:is([data-step="opening"], [data-step="pull"]) {
+  transform: translateY(19%);
+}
+.letter[data-step="pull"] .paper {
+  transform: translateY(calc(-48% - var(--pull, 0px)));
+  cursor: grab;
+}
+.letter[data-step="pull"] .paper:active {
+  cursor: grabbing;
+  transition: none;
+}
+.letter[data-step="card_zoom"] {
+  animation: depart 0.98s ease-in both;
+}
+.letter[data-step="card_zoom"] .paper {
+  animation: extract 0.98s ease-in-out both;
+}
+@keyframes depart {
+  to {
+    transform: translateY(125%);
+  }
+}
+@keyframes extract {
+  0% {
+    transform: translateY(-48%);
+  }
+  47% {
+    transform: translateY(-118%) rotate(-4deg);
+    z-index: 2;
+  }
+  48% {
+    z-index: 8;
+  }
+  78% {
+    transform: translateY(-142%) scale(1.06);
+    z-index: 8;
+  }
+  100% {
+    transform: translateY(-142%) scale(1.12) rotateY(90deg);
+    z-index: 8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter,
+  .letter * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.letter[data-step="pull"] .paper:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/christmas/holly-1901.png) center / 24% auto;
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+  pointer-events: none;
+}
+.letter[data-step="card_zoom"] {
+  pointer-events: none;
+}
+
+.lid div:last-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #eed7a4;
+  clip-path: polygon(0 0, 50% 95%, 100% 0, 100% 6%, 50% 100%, 0 6%);
+}
+.paper::after {
+  content: "";
+  position: absolute;
+  top: 40%;
+  width: 35%;
+  aspect-ratio: 1;
+  left: 32.5%;
+  background: url(/christmas/christmas-eve-1878.jpg) 75% center / cover;
+  border-radius: 50%;
+  border: 2px solid #fbd995;
+  box-shadow:
+    0 0 0 3px #1c4531,
+    0 0 0 4px #c08b4e;
+}
+.letter[data-step="card_zoom"] .paper {
+  animation-duration: 0.97s;
+}
+.letter[data-step="card_zoom"] {
+  animation-duration: 0.97s;
+}
+
+.lid > div:first-child:after {
+  background-size: 45% auto;
+  opacity: 0.96;
+  mask-image: radial-gradient(
+    ellipse 29% 43% at 12% 5%,
+    black 35%,
+    transparent
+  );
+}
+.lid > div:first-child {
+  background: linear-gradient(165deg, #ffffec, #f2d49a);
+}
+.folds > div:last-child {
+  background: linear-gradient(155deg, #fffada, #f7e5be 60%, #e9c889);
+}
+.folds > div:last-child:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/christmas/prang.jpg) top left/40% auto no-repeat;
+  transform: rotate(180deg);
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse 20% 14% at 4% 1%, black, transparent);
+}
+.letter {
+  box-shadow:
+    0 1px #c89858,
+    0 3px #e6c382,
+    0 28px 48px -5px #110009a1,
+    0 0 64px #ffa44833;
+}
+.letter[data-step="sealed"]:after {
+  content: "";
+  position: absolute;
+  width: 36%;
+  aspect-ratio: 1;
+  top: 56%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 5;
+  mix-blend-mode: multiply;
+  background: url(/christmas/holly-1901.png) center/contain no-repeat;
+  filter: sepia(0.8) saturate(1.7) brightness(1.12) contrast(1.15);
+  pointer-events: none;
+}
+.letter[data-locked="false"][data-step="sealed"] .seal {
+  animation: invite 2.4s ease-in-out alternate infinite;
+}
+@keyframes invite {
+  to {
+    filter: drop-shadow(0 0 12px #ffac36);
+    scale: 1.05;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter[data-locked="false"][data-step="sealed"] .seal {
+    animation: none;
+  }
+}
+
+.piece span img {
+  position: absolute;
+  width: 121%;
+  max-width: none;
+  top: -10%;
+  left: -10%;
+  filter: grayscale(1) sepia(1) saturate(2.8) brightness(1.85);
+  mix-blend-mode: screen;
+}
+
+@media(max-width:600px){
+  :global([data-room]) .letter:has(.address) .lid:before {
+    content:"Secret Santa";
+    position:absolute;inset:6cqw 0 auto;
+    color:#8c1a2c;font:400 13.6cqw/1.1 "Great Vibes",cursive;
+    rotate:-4deg;text-align:center;z-index:1;
+    backface-visibility:hidden;
+  }
+  :global([data-room]) .letter:not(:has(.address)) .seal {top:51%;width:21%}
+  :global([data-room]) .letter:not(:has(.address)):after {top:51%;width:32%}
+}
+
+@media (max-width:600px) {
+  :global([data-room]) .letter .lid > div:first-child:after {background-size:30% auto;mask-image:radial-gradient(ellipse 20% 34% at 7% 5%,black 40%,transparent)}
+}

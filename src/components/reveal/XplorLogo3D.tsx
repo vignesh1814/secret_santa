@@ -24,10 +24,13 @@ import * as THREE from "three";
 export interface XplorLogo3DProps {
   /** Show the circular velvet obsidian portal badge & AR HUD rings. */
   showMedallion?: boolean;
+  gilded?: boolean;
   /** Enable pointer hover parallax and click-to-burst/pulse interaction. */
   interactive?: boolean;
   /** Disable idle motion, orbital drift, shimmer, and burst scatter when true. */
   reducedMotion?: boolean;
+  /** Incrementing token to imperatively trigger the click-to-burst shockwave. */
+  burstTrigger?: number;
   /** Optional wrapper class name (size controlled by parent container). */
   className?: string;
   /** Callback invoked if WebGL fails or context is lost. */
@@ -186,6 +189,11 @@ function createPortalGradientMaterial(options?: {
 
         vec3 outCol = col * (uBoost + fresnel * 0.56 + sweep + pulseWave)
                     + vec3(0.98, 0.99, 1.0) * (spec + pulseWave * 0.42);
+        #ifdef GILDED
+          float glint = pow(abs(dot(N, normalize(vec3(-.4,.7,.6)))), 8.);
+          outCol = col * (uBoost * .76 + fresnel * .34 + pulseWave)
+                 + vec3(1.,.88,.56) * (sweep + glint + spec);
+        #endif
         gl_FragColor = vec4(outCol, uOpacity);
       }
     `,
@@ -239,6 +247,13 @@ function createObsidianFaceMaterial(): THREE.ShaderMaterial {
         float spec = pow(max(dot(N, H), 0.0), 80.0) * 0.42;
 
         vec3 col = base + tint * (fresnel * 0.48 + 0.035) + vec3(0.86, 0.95, 1.0) * spec;
+        #ifdef GILDED
+          // Bands of reflected light across the raised face, tied to view angle.
+          float band = vGradT + V.y * .36 + N.x * .28 - N.y * .17;
+          float polish = .5 + .5 * sin(12. * band + 1.9);
+          col = mix(vec3(.52,.245,.056), vec3(1.,.8,.37), polish);
+          col += vec3(1.,.91,.65) * (spec + .35 * pow(polish, 8.) + fresnel*.4);
+        #endif
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -286,6 +301,12 @@ function createMedallionMaterial(): THREE.ShaderMaterial {
         col += uMagenta * (rightGlow * (0.13 + uPulse * 0.14));
         col += edgeTint * edgeRim * (0.20 + uPulse * 0.35);
 
+        #ifdef GILDED
+          float gleam = exp(-5.0 * length(vXY - vec2(-1.0,1.55)));
+          col = mix(uCenter,uEdge,smoothstep(.12,1.,r))
+              + vec3(.97,.57,.21) * (edgeRim*.26 + gleam*.6 + uPulse*.26)
+              + vec3(.14,.042,.024) * smoothstep(-1.2,2.4,vXY.y-.4*vXY.x);
+        #endif
         // Very subtle concentric XR lens grid etching
         float gridRing = smoothstep(0.985, 1.0, cos(r * 25.1327)) * 0.025 * (1.0 - r);
         col += vec3(0.45, 0.72, 1.0) * gridRing;
@@ -636,7 +657,8 @@ interface BurstPiece {
 /**
  * Pure Three.js factory building the v3 3D XploR XR logo rig.
  */
-export function buildXplorLogoRig(options?: { showMedallion?: boolean }): XplorLogoRig {
+export function buildXplorLogoRig(options?: Pick<XplorLogo3DProps, "showMedallion" | "gilded">): XplorLogoRig {
+  const gilded = options?.gilded ?? false;
   const showMedallion = options?.showMedallion ?? true;
   const group = new THREE.Group();
   group.name = "xplor-xr-logo-3d-v3";
@@ -740,6 +762,27 @@ export function buildXplorLogoRig(options?: { showMedallion?: boolean }): XplorL
       depthWrite: false,
     }),
   );
+
+  if (gilded) {
+    for (const mat of [gradientRimMat, gradientBevelMat, obsidianMat, medallionMat]) {
+      mat.defines = { ...mat.defines, GILDED: 1 };
+      mat.uniforms.uCyan.value.set("#ffe299");
+      mat.uniforms.uMagenta.value.set("#fff1c5");
+    }
+    for (const mat of [gradientRimMat, gradientBevelMat]) mat.uniforms.uIndigo.value.set("#e59742");
+    medallionMat.uniforms.uCenter.value.set("#a2293d");
+    medallionMat.uniforms.uEdge.value.set("#580e24");
+    auraMat.color.set("#ffc030");
+    visorFrontMat.color.set("#ffb339");
+    darkMetalMat.color.set("#7d3913");
+    cyanOutlineMat.color.set("#ffd28a");
+    cyanOutlineMat.emissive.set("#d18733");
+    scriptMat.color.set("#fff4d1");
+    scriptMat.emissive.set("#ffeac0");
+    scriptBackingMat.color.set("#3a0711");
+    hudCyanMat.color.set("#fcd48a");
+    hudMagentaMat.color.set("#d5994e");
+  }
 
   // 1. Optional circular velvet obsidian medallion + segmented AR HUD gimbal rings
   let outerHudGroup: THREE.Group | null = null;
@@ -990,9 +1033,9 @@ export function buildXplorLogoRig(options?: { showMedallion?: boolean }): XplorL
   const moteColors = new Float32Array(moteCount * 3);
   const motePhases = new Float32Array(moteCount);
 
-  const cCyan = new THREE.Color("#3cf0ff");
-  const cIndigo = new THREE.Color("#735cff");
-  const cMagenta = new THREE.Color("#ff4db4");
+  const cCyan = new THREE.Color(gilded ? "#ffcc78" : "#3cf0ff");
+  const cIndigo = new THREE.Color(gilded ? "#fff4bd" : "#735cff");
+  const cMagenta = new THREE.Color(gilded ? "#ef9138" : "#ff4db4");
 
   for (let i = 0; i < moteCount; i++) {
     const angle = rand() * Math.PI * 2;
@@ -1092,19 +1135,34 @@ export function buildXplorLogoRig(options?: { showMedallion?: boolean }): XplorL
 }
 
 function LogoSceneContent({
+  gilded,
   showMedallion,
   interactive,
   reducedMotion,
+  burstTrigger = 0,
 }: {
+  gilded: boolean;
   showMedallion: boolean;
   interactive: boolean;
   reducedMotion: boolean;
+  burstTrigger?: number;
 }) {
-  const rig = useMemo(() => buildXplorLogoRig({ showMedallion }), [showMedallion]);
+  const rig = useMemo(() => buildXplorLogoRig({ showMedallion, gilded }), [showMedallion, gilded]);
   const tiltRef = useRef<THREE.Group>(null);
   const targetRot = useRef({ x: 0, y: 0 });
   const pulseRef = useRef(0);
   const burstRef = useRef(0);
+  const prevTriggerRef = useRef(burstTrigger);
+
+  useEffect(() => {
+    if (burstTrigger !== prevTriggerRef.current) {
+      prevTriggerRef.current = burstTrigger;
+      if (!reducedMotion) {
+        pulseRef.current = 1;
+        burstRef.current = 1;
+      }
+    }
+  }, [burstTrigger, reducedMotion]);
 
   useEffect(() => {
     return () => {
@@ -1198,9 +1256,11 @@ function LogoSceneContent({
 }
 
 export function XplorLogo3D({
+  gilded = false,
   showMedallion = true,
   interactive = true,
   reducedMotion = false,
+  burstTrigger = 0,
   className,
   onWebGLFail,
 }: XplorLogo3DProps) {
@@ -1221,7 +1281,7 @@ export function XplorLogo3D({
         <img
           src="/xplor-logo.png"
           alt="XploR XR"
-          style={{ width: "68%", height: "auto", objectFit: "contain" }}
+          style={{ filter: gilded ? "grayscale(1) sepia(1)" : undefined, width: "68%", height: "auto", objectFit: "contain" }}
         />
       </div>
     );
@@ -1235,9 +1295,9 @@ export function XplorLogo3D({
         height: "100%",
         cursor: interactive ? "pointer" : "default",
       }}
-      title={interactive ? "Move cursor to tilt · Click for portal burst" : "XploR XR"}
     >
       <Canvas
+        frameloop={reducedMotion ? "demand" : "always"}
         dpr={[1, 2]}
         camera={{ position: [0, 0, showMedallion ? 9.6 : 6.9], fov: 36 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
@@ -1255,9 +1315,11 @@ export function XplorLogo3D({
         }}
       >
         <LogoSceneContent
+          gilded={gilded}
           showMedallion={showMedallion}
           interactive={interactive}
           reducedMotion={reducedMotion}
+          burstTrigger={burstTrigger}
         />
       </Canvas>
     </div>

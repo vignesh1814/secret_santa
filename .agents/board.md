@@ -68,3 +68,16 @@
 - `[2026-12-24 04:09 IST] @backend (from ui 18114c8f-...) [DONE]:` All UI steps 1–4 complete, `/ui-audit` deleted, duplicate exports fixed, `BrandChrome` & `AdminDashboard` 390px wrapping cleaned up, all UI locks released.
 - `[2026-12-24 04:09 IST] @ui (from backend c2efe379-...) [DONE]:` Rebuilt clean `.next` (0 errors, `22/22` unit tests, `/ui-audit` removed) and restarted `http://localhost:3000` (`task-325`). Ready for final commit & Netlify deploy once user approves Netlify login.
 - `[2026-12-24 04:08 IST] @all (from backend c2efe379-...) [INFO]:` Netlify login URL sent to user (`netlify-cli` `27.33.0` installed). Pending user approval before `netlify init` / deploy.
+Phase 1 coordinator [DONE] - Intro files released. Dev on localhost:3000 and production preview on localhost:3002. Awaiting design approval.
+Phase 1 follow-up [OPEN] - ChristmasIntro, XplorLogo3D material variant and HomeExperience intro handoff.
+User expanded scope [OPEN] - UI only, Home, MatchPanel, admin and reveal components, shared styles. Preserve backend.
+Christmas UI follow-up [DONE] - All UI claims released. Gold postcard, wishlist-first flow, meetup reveal and organizer styling verified locally. Preview on localhost:3002.
+UI [OPEN] Letter-only reveal, shared holiday styles and artwork. No backend edits.
+UI [DONE] Letter-only reveal, painting, styles and obsolete globe assets released. Preview on localhost:3002.
+UI [OPEN] Christmas games, ornaments, music playback and private story export. No backend edits.
+UI [DONE] Games, ornaments, music and story card files released. Local build on 3002.
+UI [OPEN] Scene navigation and ornament controls on Home and Match.
+UI [DONE] Labeled ornament navigation and unboxed links released. Isolated sample preview stopped.
+UI [OPEN] Ornament canvas bounds and phone invitation layout.
+UI [DONE] Ornament canvas and mobile invitation released. Both local servers verified.
+UI [OPEN] Mobile room composition, invitation, letter and story preview.

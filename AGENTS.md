@@ -227,3 +227,9 @@ Captured on Node `v25.2.1` (Windows), 100% invariant pass rate via `assertValidA
 - **2026-12-24 03:51 IST — [Backend / Setup Agent]:**
   - Linked Neon project `purple-rain-60640375` (`org-tiny-tooth-87586243`), configured `.env.local`, applied `db/schema.sql` + `db/seed.ts`.
   - Passed `4/4` real Neon Postgres integration tests (`A1`, `A3`, `A8`, `A9`) on temporary branch `audit-test-tmp` (deleted after run).
+- 2026-12-25 Phase 1 UI - ChristmasIntro with public-domain artwork, original WebGL logo and animated transition. Home design and backend unchanged. Production build and 24 unit tests passed. Local review on port 3002.
+- Christmas UI follow-up completed. Preserved the logo rig and backend. Tested wishlist and reveal with isolated fixtures, signed-out route guards, desktop and mobile layouts, typecheck, 24 unit tests and production build. Set future IST reveal time before an early draw.
+- Removed globe flow and obsolete scene code. Added candlelit Glade jul interior and redesigned signed-in screens. Fixture browser checks, 24 tests and production build passed. No backend changes.
+- Added three games, 3D pendants, stereo playback on interaction, original XploR artwork on both seals and a sender-only PNG maker. Production build and 24 tests passed. Checked both 1080x1920 previews against their download links. Browser save completion unconfirmed.
+- Replaced the scene toolbar with labeled ornaments and moved invitation copy to the story panel. Tested on desktop and phone, including a simulated participant with 3D off. Production build, typecheck and 24 tests passed.
+- Expanded the 3D viewport horizontally, bounded swing, revised mobile invitation and Google sign-in. Checked 320x640, 390x844, 1280x720 and 1440x810. Build and 24 tests passed.

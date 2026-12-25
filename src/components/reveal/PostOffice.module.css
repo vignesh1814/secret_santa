@@ -1,0 +1,630 @@
+.room {
+  min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff1d0;
+  background: #450e1a;
+  background-image: radial-gradient(
+    ellipse at 40% 25%,
+    #992e3a,
+    #641225 57%,
+    #300614
+  );
+  background-attachment: fixed;
+}
+.chrome,
+.dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 3;
+}
+.chrome {
+  width: 100%;
+  padding: clamp(14px, 3vw, 32px);
+  position: absolute;
+  top: 0;
+}
+.chrome > button {
+  font: italic 1.18rem var(--font-display);
+  letter-spacing: 0.02em;
+}
+.chrome > div {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: 0.9rem;
+}
+.chrome .music {
+  min-width: 46px;
+  min-height: 46px;
+  background: #33071399;
+  border: 1px solid #f7cc8470;
+  color: #ffe3b1;
+}
+.music span {
+  display: none;
+}
+.music svg {
+  width: 20px;
+  height: 20px;
+}
+.room :is(button, a) {
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 0.25s,
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.room :is(button, a):focus-visible {
+  outline: 3px solid #cf8f37;
+  outline-offset: 4px;
+}
+.room button:disabled {
+  cursor: default;
+}
+.chrome :is(button, a):hover,
+.schedule a:hover {
+  color: #fff;
+  text-shadow: 0 0 12px #ffcb78;
+}
+.stage {
+  overflow-x: clip;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin: auto;
+  width: 100%;
+  padding: 94px 16px;
+  display: grid;
+  place-items: center;
+  perspective: 1350px;
+}
+.card {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(15px, 3vh, 26px);
+  width: min(100%, 670px);
+  min-height: clamp(400px, 56dvh, 480px);
+  padding: 64px 55px;
+  color: #48241c;
+  background: linear-gradient(130deg, #fffaea, #fff4dd 48%, #f5e3c4);
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 32px #c2894750,
+    0 2px #e9cea5,
+    0 4px #b59873,
+    0 38px 48px -12px #21020dbb;
+}
+.card::before,
+.card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.card::after {
+  inset: 14px;
+  border: 1px solid #ae793880;
+  outline: 1px solid #bc8a4850;
+  outline-offset: 4px;
+}
+.card::before {
+  background: url(/christmas/prang.jpg) left top/100% auto no-repeat;
+  mix-blend-mode: multiply;
+  width: 34%;
+  aspect-ratio: 1.31;
+  top: 17px;
+  left: 17px;
+  mask-image: radial-gradient(
+    ellipse 54% 55% at 24% 17%,
+    black 45%,
+    transparent 100%
+  );
+}
+.postmark {
+  position: absolute;
+  right: 6%;
+  top: 9%;
+  width: 12%;
+  rotate: 9deg;
+  filter: drop-shadow(1px 2px 2px #5522044a);
+}
+.postmark img {
+  width: 100%;
+  aspect-ratio: 0.78;
+  object-fit: cover;
+  object-position: top;
+  border: 5px solid #fffcf1;
+  outline: 2px dashed #c39f79;
+  outline-offset: -2px;
+}
+.card h1,
+.script {
+  font:
+    400 clamp(3rem, 6.7vw, 5.2rem) / 1.1 "Great Vibes",
+    cursive;
+  color: #932539;
+  rotate: -4deg;
+  margin-top: 8px;
+}
+.card p {
+  font: 400 clamp(1rem, 1.6vw, 1.22rem) / 1.55 var(--font-display);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.card .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #fff8de;
+  background: #1c4939;
+  padding: 15px 27px;
+  border-radius: 5px;
+  box-shadow: 0 4px 8px #55220d22;
+  outline: 1px solid #ebc98770;
+  outline-offset: -5px;
+}
+.card .primary svg {
+  background: white;
+  border-radius: 50%;
+  padding: 2px;
+  width: 21px;
+  height: 21px;
+}
+.card .primary:hover {
+  background: #28654e;
+  box-shadow: 0 6px 12px #36241238;
+}
+.card .primary:active {
+  translate: 0 1px;
+}
+.card .primary:disabled {
+  opacity: 0.66;
+}
+.card:has(form) {
+  gap: 13px;
+  padding-block: 52px;
+}
+.card:has(form) h1 {
+  font-size: clamp(2.55rem, 5vw, 4.2rem);
+}
+.card:has(form) .postmark {
+  width: 9%;
+  top: 6%;
+}
+.card form,
+.card label {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+}
+.card form {
+  gap: 18px;
+  max-width: 390px;
+}
+.card label {
+  gap: 6px;
+  text-align: left;
+  font-size: 0.89rem;
+  font-weight: 600;
+}
+.card input,
+.card textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #b0865766;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: 11px;
+  background: #fffdf569;
+  color: #312019;
+}
+.card textarea {
+  padding-top: 3px;
+  resize: vertical;
+  line-height: 1.9;
+  background: repeating-linear-gradient(
+    transparent 0 1.84em,
+    #ac844c40 1.84em 1.9em
+  );
+  border: 0;
+}
+.card :is(input, textarea):focus {
+  outline: 2px solid #925d2c;
+  outline-offset: 2px;
+}
+.card :is(input, textarea):disabled {
+  opacity: 1;
+}
+.photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.photo img {
+  border-radius: 50%;
+}
+.link,
+.photo button,
+.schedule a {
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.card .notice,
+.card .account,
+.notice {
+  font: 500 0.88rem/1.5 var(--font-sans);
+}
+.notice[role="alert"] {
+  color: #a31726;
+}
+.dock {
+  position: relative;
+  margin-bottom: max(26px, env(safe-area-inset-bottom));
+  gap: clamp(22px, 4vw, 46px);
+}
+.dock button {
+  position: relative;
+  font: italic clamp(1.05rem, 1.6vw, 1.35rem) var(--font-display);
+  color: #ffe6b9;
+  text-shadow: 0 2px 4px #220511;
+}
+.dock button + button:before {
+  content: "\2726";
+  position: absolute;
+  left: clamp(-26px, -2.4vw, -13px);
+  font: 12px Georgia;
+  color: #d5a561;
+  pointer-events: none;
+}
+.dock button:after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  bottom: 3px;
+  left: -8%;
+  right: -8%;
+  background: linear-gradient(90deg, transparent, #ffe1a3, transparent);
+  scale: 0 1;
+  transition: scale 0.25s;
+}
+.dock button[aria-current],
+.dock button:hover {
+  color: white;
+  text-shadow: 0 0 14px #ffd077;
+}
+.dock button[aria-current]:after,
+.dock button:hover:after {
+  scale: 1;
+}
+.desk {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+.script {
+  color: #ffeabd;
+  text-shadow: 0 4px 9px #30081566;
+}
+.schedule {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  font-size: 0.95rem;
+}
+.schedule a {
+  color: #ffe0a3;
+}
+@media (max-width: 600px) {
+  .card {
+    padding: 100px 27px 50px;
+    min-height: 390px;
+  }
+  .card:has(form) {
+    padding: 100px 28px 36px;
+  }
+  .card h1 {
+    font-size: clamp(2.65rem, 13vw, 4rem);
+  }
+  .card::before {
+    width: 51%;
+  }
+  .postmark,
+  .card:has(form) .postmark {
+    width: 14%;
+    top: 7%;
+    right: 9%;
+  }
+  .card .primary {
+    font-size: 0.88rem;
+    padding: 14px 18px;
+  }
+  .stage {
+    padding-top: 80px;
+  }
+  .chrome {
+    padding: 12px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.card {
+  border: 2px solid #dfb260;
+  outline: 1px solid #efc874;
+  outline-offset: 6px;
+  box-shadow:
+    inset 0 0 46px #bc803e55,
+    0 0 0 6px #10372e,
+    0 8px 0 4px #081f1b,
+    0 32px 56px #1a05099c;
+}
+.card::after {
+  border: 3px double #aa753e99;
+  outline-offset: 3px;
+}
+.card::before {
+  width: 30%;
+  filter: saturate(1.35);
+  mask-image: radial-gradient(
+    ellipse 64% 54% at 24% 7%,
+    black 63%,
+    transparent
+  );
+}
+.card h1::after {
+  content: "❦";
+  display: block;
+  font: 1.4rem/1 Georgia;
+  color: #a97136;
+  rotate: 4deg;
+  margin: 6px auto 0;
+  background: linear-gradient(
+      to right,
+      transparent,
+      #cf9e58 37%,
+      transparent 37% 63%,
+      #cf9e58 63%,
+      transparent
+    )
+    center/100% 1px no-repeat;
+  width: 144px;
+}
+.card .primary {
+  background: linear-gradient(110deg, #103f32, #1f5b45, #0c352d);
+  border: 1px solid #b88a49;
+  color: #fff2cb;
+  outline: 1px solid #ecc778aa;
+  box-shadow:
+    0 3px 0 #103128,
+    0 6px 12px #56291644;
+  position: relative;
+  overflow: hidden;
+}
+.primary:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 38%,
+    #fff5b94d,
+    transparent 62%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.7s;
+}
+.primary:hover:after,
+.primary:focus-visible:after {
+  transform: translateX(100%);
+}
+.card label {
+  color: #62212b;
+  font: italic 1.08rem var(--font-display);
+}
+.card input,
+.card textarea {
+  font: 1rem/1.9 var(--font-display);
+  color: #372019;
+}
+.card input {
+  padding-block: 7px;
+  border: 0;
+  border-bottom: 1px solid #aa733d;
+  border-radius: 0;
+}
+.card input::placeholder,
+.card textarea::placeholder {
+  color: #7b6351;
+}
+.chrome > button {
+  font-size: 1.35rem;
+  color: #fff0c4;
+  text-shadow: 0 2px 6px #250408;
+}
+.schedule {
+  font: 1.02rem var(--font-display);
+  text-shadow: 0 2px 4px #230509;
+}
+.schedule a {
+  font-family: var(--font-sans);
+}
+.desk {
+  gap: 22px;
+}
+@media (max-width: 959px) {
+  .stage {
+    padding: clamp(123px, 20dvh, 205px) 23px 110px;
+  }
+  .stage:has(.desk) {
+    padding-top: 105px;
+  }
+  .card:has(form) {
+    padding-top: 76px;
+  }
+  .card:has(form) .postmark {
+    top: 5%;
+  }
+  .card h1::after {
+    margin-top: 2px;
+  }
+  .card:has(form) h1 {
+    margin-top: 17px;
+  }
+}
+@media (min-width: 960px) {
+  .stage {
+    padding-block: 84px 102px;
+  }
+  .card:has(form) {
+    padding-block: 45px;
+  }
+  .card:has(form) h1 {
+    font-size: clamp(3rem, 4vw, 4.2rem);
+  }
+}
+
+.room:has(.dock) .stage {
+  padding-bottom: 32px;
+}
+.room:has(.dock) .stage:has(.desk) {
+  padding-top: 76px;
+}
+.card input[type="file"] {
+  color: #6c4736;
+  font-size: 0.85rem;
+}
+.card input::file-selector-button {
+  background: #174634;
+  color: #ffefc6;
+  border: 1px solid #bc9453;
+  border-radius: 3px;
+  padding: 6px 12px;
+  cursor: pointer;
+  margin-right: 12px;
+}
+@media (max-width: 600px) {
+  .room:has(.dock) .stage:has(.desk) {
+    padding-top: 109px;
+  }
+  .card:has(form) .postmark {
+    width: 12%;
+  }
+}
+@media (min-width: 960px) and (max-height: 810px) {
+  .room:has(.dock) .stage:has(.desk) {
+    padding-top: 46px;
+  }
+  .script {
+    font-size: 3.7rem;
+  }
+  .desk {
+    gap: 16px;
+  }
+}
+
+.card .google {
+  position: relative;
+  min-height: 50px;
+  gap: 11px;
+  padding: 10px 6px;
+  font: 500 1.12rem var(--font-display);
+  color: #174535;
+  letter-spacing: -0.01em;
+}
+.google svg {
+  height: 21px;
+  width: 21px;
+}
+.google::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: -6%;
+  right: -6%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #9e6b31 22% 78%, transparent);
+  transition: scale 0.25s;
+}
+.google:hover::after,
+.google:focus-visible::after {
+  scale: 1.16 1;
+}
+.google:hover {
+  color: #952338;
+}
+
+.stationery {display:none}
+@media(max-width:600px){
+  .room[data-invitation=true] .card {
+    width:min(100%,440px,59svh);
+    min-height:auto;padding:0;gap:0;
+    background:none;box-shadow:none;border:0;outline:0;
+    color:#fff1d6;
+    container-type:inline-size;
+  }
+  .room[data-invitation=true] .card::before,
+  .room[data-invitation=true] .card::after,
+  .room[data-invitation=true] .card h1::after,
+  .room[data-invitation=true] .postmark {display:none}
+  .stationery {
+    display:block;width:100%;pointer-events:none;
+  }
+  .room[data-invitation=true] .card h1 {
+    position:absolute;z-index:6;top:6cqw;
+    margin:0;color:#8c1a2c;font-size:13.6cqw;rotate:-4deg;
+    pointer-events:none;
+  }
+  .room[data-invitation=true] .card p {
+    font-size:clamp(.96rem,4.35vw,1.17rem);
+    line-height:1.5;text-shadow:0 2px 5px #1a030b;
+    margin-top:clamp(20px,3.6svh,40px);
+    color:#fff0cf;
+  }
+  .room[data-invitation=true] .google {
+    position:absolute;inset:0 0 auto;z-index:8;
+    height:62.5cqw;align-items:flex-end;
+    padding:0 0 5.5cqw;gap:2.5cqw;
+    font:600 clamp(1rem,5.25cqw,1.4rem)/1.25 var(--font-display);
+  }
+  .google::after{left:17%;right:17%;bottom:4.1cqw}
+  .google svg {width:5.8cqw;height:5.8cqw;margin-bottom:.45cqw}
+  .desk .script {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .desk {max-width:440px;gap:24px}
+  .schedule {gap:4px}
+  .card:has(form){padding:42px 25px 28px;gap:10px}
+  .card:has(form) h1 {margin:10px 0 0;font-size:clamp(2.15rem,10vw,3.3rem)}
+  .card:has(form) .postmark {width:10%;top:5%;right:7%}
+  .card:has(form)::before{width:25%}
+  .card form{gap:12px}
+  .card label{font-size:1rem}
+  .card textarea{max-height:24svh}
+  .photo {flex-wrap:wrap}
+}

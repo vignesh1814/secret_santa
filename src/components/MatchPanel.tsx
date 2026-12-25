@@ -1,13 +1,15 @@
 "use client";
+import { ChristmasRoom } from "./reveal/ChristmasRoom";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { BrandFooter, BrandLogo } from "./reveal/BrandChrome";
+import "./holiday.css";
+import "@fontsource/great-vibes/latin-400.css";
 import { EnvelopeReveal, type RevealedMatchData } from "./reveal/EnvelopeReveal";
 import { IstCountdown } from "./reveal/IstCountdown";
 import { MusicToggle } from "./reveal/MusicToggle";
-import { SnowBackdrop } from "./reveal/SnowBackdrop";
-import { downloadWrappedPassportPng } from "@/lib/wrapped-passport";
+
+import { StoryButton } from "./reveal/Festivities";
 
 interface MeResponse {
   event: {
@@ -74,14 +76,13 @@ async function compressFileToWebpDataUrl(file: File): Promise<string> {
   throw new Error("Image could not be compressed to <= 50 KB WebP.");
 }
 
-export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
+export function MatchPanel({ userRole, embedded = false }: { userRole: "member" | "admin"; embedded?: boolean }) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [branchYear, setBranchYear] = useState("");
   const [wishlist, setWishlist] = useState("");
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
-  const [sharePayload, setSharePayload] = useState<{ title: string; text: string } | null>(null);
   const [showWishlistSheet, setShowWishlistSheet] = useState(false);
   const [showProfileExtras, setShowProfileExtras] = useState(false);
   const [savedBadge, setSavedBadge] = useState(false);
@@ -114,15 +115,13 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     void loadMe();
   }, [loadMe]);
 
-  // Authorized match fetch — called strictly after user completes seal hold, shakes, or clicks fallback
+  // Authorized match fetch — called strictly after the user opens the seal or clicks fallback
   const requestMatch = useCallback(async (): Promise<RevealedMatchData | null> => {
     try {
       const res = await fetch("/api/match", { cache: "no-store" });
       if (!res.ok) return null;
       const data = (await res.json()) as MatchApiResponse;
-      if (data.sharePayload) {
-        setSharePayload(data.sharePayload);
-      }
+
       if (!data.canReveal || !data.match || !data.assignmentVersion) {
         return null;
       }
@@ -167,7 +166,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
         setMessage("Marked gift as bought. Your match is now locked against repairs.");
         await loadMe();
       }
-    } finally {
+    } catch {setMessage("We couldn’t update your gift. Try again.");} finally {
       setBusy(false);
     }
   }, [loadMe]);
@@ -195,43 +194,22 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
         setSavedBadge(true);
         await loadMe();
       }
-    } finally {
+    } catch {setMessage("We couldn’t save your wishlist. Try again.");} finally {
       setBusy(false);
     }
   }
 
-  async function copyShareText() {
-    const text =
-      sharePayload?.text ?? "I'm officially in the XploR XR Secret Santa draw!";
-    await navigator.clipboard.writeText(text);
-    setMessage("Zero-spoiler share text copied.");
-  }
+  const renderShell = (content: React.ReactNode) => embedded ? <div className="match-letter inline-letter w-full max-w-xl text-center">{content}</div> : (
+    <div className="match-letter relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-night text-cream">
+      <ChristmasRoom />
 
-  async function handleDownloadPassport() {
-    if (!me?.participant) return;
-    try {
-      await downloadWrappedPassportPng({
-        participantName: me.participant.name,
-        joinedAtIso: me.participant.created_at ?? null,
-        revealAtIso: me.event?.reveal_at ?? null,
-        budgetNote: me.event?.budget_note ?? null,
-      });
-      setMessage("Zero-spoiler Story Card downloaded (9:16 PNG).");
-    } catch {
-      setMessage("Could not generate Story Card PNG on this device.");
-    }
-  }
-
-  const renderShell = (content: React.ReactNode) => (
-    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-night text-cream">
-      <SnowBackdrop count={32} variant="holiday" />
 
       <header className="relative z-20 mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-4 sm:pt-6">
         <Link
           href="/"
           className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
         >
-          <BrandLogo size="sm" />
+          <span className="font-display italic text-gold">XploR XR</span>
         </Link>
         <nav className="flex items-center gap-2.5 text-xs font-medium text-cream/78">
           <MusicToggle />
@@ -256,12 +234,18 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
         {content}
       </div>
 
-      <div className="relative z-20 px-4 pb-5">
-        <BrandFooter />
-      </div>
+
     </div>
   );
 
+  const [now,setNow] = useState(() => Date.now());
+  const revealTimeMs = me?.event?.reveal_at ? Date.parse(me.event.reveal_at) : null;
+  const revealTimeReached = revealTimeMs === null || revealTimeMs <= now;
+  useEffect(()=>{
+    if(!revealTimeMs || revealTimeReached) return;
+    const id=window.setTimeout(()=>setNow(Date.now()),Math.min(2147483000,revealTimeMs-Date.now()+100));
+    return ()=>window.clearTimeout(id);
+  },[revealTimeReached,revealTimeMs,now]);
   if (loadError) {
     return renderShell(
       <div className="rounded-2xl border border-cream/15 bg-surface/80 p-6 text-center backdrop-blur-md">
@@ -324,10 +308,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     );
   }
 
-  const revealTimeMs = me.event?.reveal_at
-    ? new Date(me.event.reveal_at).getTime()
-    : null;
-  const revealTimeReached = revealTimeMs === null || revealTimeMs <= Date.now();
+
   const revealUnlocked =
     me.event?.status === "drawn" &&
     me.participant.active &&
@@ -345,7 +326,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
     <section className="w-full max-w-[350px] rounded-2xl border border-cream/15 bg-surface/84 p-5 text-left shadow-xl backdrop-blur-xl">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-lg font-medium text-cream">
-          Your Wishlist
+          My wishlist
         </h2>
         {!canEditProfile ? (
           <span className="rounded-full border border-gold/35 bg-gold/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold">
@@ -506,21 +487,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
 
   return renderShell(
     <div className="flex w-full flex-col items-center gap-5">
-      <div className="text-center">
-        <h1 className="font-display text-[1.75rem] font-normal leading-tight text-cream sm:text-[2.2rem]">
-          {revealUnlocked ? (
-            <>
-              Secret Santa{" "}
-              <em className="font-display italic text-gold">for you</em>
-            </>
-          ) : (
-            <>
-              Secret Santa{" "}
-              <em className="font-display italic text-gold">Hub</em>
-            </>
-          )}
-        </h1>
-      </div>
+      <h1 className="letter-heading">Secret Santa</h1>
 
       {message && (
         <p
@@ -534,6 +501,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
       {/* Primary Stage: Reveal when unlocked, or Step 4B Home Screen (IST Countdown + Budget + Wishlist status) */}
       {revealUnlocked ? (
         <EnvelopeReveal
+          name={me.participant.name}
           isReturningUser={isReturningUser}
           giftBought={me.participant.gift_bought}
           busy={busy}
@@ -583,9 +551,9 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
       )}
 
       {/* Secondary controls: Event & wishlist toggle (reveal mode) + always-available zero-spoiler Share & Story Card PNG */}
-      <div className="mt-1 flex w-full max-w-[350px] flex-col items-center gap-3">
+      {!embedded && <div className="letter-actions mt-1 flex w-full max-w-[350px] flex-col items-center gap-3">
         <div className="flex flex-wrap items-center justify-center gap-2">
-          {revealUnlocked && (
+          {revealUnlocked && !embedded && (
             <button
               type="button"
               onClick={() => setShowWishlistSheet((v) => !v)}
@@ -594,20 +562,8 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
               {showWishlistSheet ? "Hide details" : "Event & wishlist"}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => void copyShareText()}
-            className="min-h-[38px] rounded-full border border-cream/18 bg-[#0d1433]/80 px-4 py-1.5 text-xs font-medium text-cream/85 transition hover:border-gold/40 hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-          >
-            Share
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleDownloadPassport()}
-            className="min-h-[38px] rounded-full border border-gold/30 bg-[#0d1433]/80 px-4 py-1.5 text-xs font-medium text-gold/90 transition hover:bg-gold hover:text-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-          >
-            Story Card PNG
-          </button>
+
+          {!embedded && <StoryButton name={me.participant.name} />}
         </div>
 
         {revealUnlocked && showWishlistSheet && (
@@ -630,7 +586,7 @@ export function MatchPanel({ userRole }: { userRole: "member" | "admin" }) {
             {wishlistCard}
           </div>
         )}
-      </div>
+      </div>}
     </div>,
   );
 }

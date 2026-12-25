@@ -1,9 +1,11 @@
 "use client";
+import { ChristmasRoom } from "./reveal/ChristmasRoom";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { formatUtcToIstDisplay, formatUtcToIstInput } from "@/lib/time";
-import { BrandFooter, BrandLogo } from "./reveal/BrandChrome";
+import "./holiday.css";
+import "@fontsource/great-vibes/latin-400.css";
 import { ClubOpsDrawer } from "./ClubOpsDrawer";
 
 export interface OverviewData {
@@ -47,7 +49,7 @@ export interface OverviewData {
 
 /**
  * Clean, functional, zero-spoiler organizer dashboard.
- * Strictly NO 3D, snow, confetti, or cinematic effects.
+ * Keep controls legible above the decorative background.
  */
 export function AdminDashboard() {
   const [data, setData] = useState<OverviewData | null>(null);
@@ -75,7 +77,7 @@ export function AdminDashboard() {
     try {
       const res = await fetch("/api/admin/overview", { cache: "no-store" });
       if (!res.ok) {
-        setLoadError("Failed to load blind dashboard.");
+        setLoadError("Could not load the event.");
         return;
       }
       const json = (await res.json()) as OverviewData;
@@ -165,18 +167,19 @@ export function AdminDashboard() {
   }
 
   const shell = (children: React.ReactNode) => (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-night text-cream">
+    <div className="organizer min-h-[100dvh] w-full overflow-x-hidden bg-night text-cream">
+      <ChristmasRoom ornaments={false}/>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-cream/12 pb-4">
           <div className="flex items-center gap-3">
             <Link href="/">
-              <BrandLogo size="sm" />
+              <span className="font-display italic text-gold">XploR XR</span>
             </Link>
             <span className="hidden h-4 w-px bg-cream/20 sm:inline-block" />
             <h1 className="flex flex-wrap items-center gap-2 font-display text-lg font-medium text-cream sm:text-xl">
-              <span className="whitespace-nowrap">Organizer Console</span>
+              <span className="whitespace-nowrap">Secret Santa</span>
               <span className="whitespace-nowrap rounded-full border border-gold/30 bg-gold/10 px-2 py-0.5 font-sans text-[10px] font-medium uppercase tracking-widest text-gold/90">
-                Blind Mode
+                Organizer
               </span>
             </h1>
           </div>
@@ -191,7 +194,7 @@ export function AdminDashboard() {
               href="/match"
               className="rounded-lg border border-cream/18 px-3 py-1.5 text-cream/80 hover:border-cream/35 hover:text-cream"
             >
-              Participant Portal
+              My letter
             </Link>
             <button
               type="button"
@@ -206,7 +209,7 @@ export function AdminDashboard() {
 
         {children}
 
-        <BrandFooter className="pt-4" />
+
       </div>
     </div>
   );
@@ -272,7 +275,7 @@ export function AdminDashboard() {
       <section className="rounded-2xl border border-cream/12 bg-surface p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-medium text-cream">
-            Event Status
+            At a glance
           </h2>
           <p className="text-xs text-cream/65">
             Status: <code className="text-gold">{data.event.status}</code> · Draw{" "}
@@ -281,7 +284,7 @@ export function AdminDashboard() {
             {formatUtcToIstDisplay(data.event.reveal_at)}
           </p>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="counts mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {statItems.map((item) => (
             <div
               key={item.label}
@@ -298,16 +301,16 @@ export function AdminDashboard() {
         </div>
       </section>
 
-      {/* Event Config & Run Draw */}
+      {/* Event settings & Run Draw */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <section className="rounded-2xl border border-cream/12 bg-surface p-5 lg:col-span-2">
           <h2 className="font-display text-lg font-medium text-cream">
-            Event Config
+            Event settings
           </h2>
           <form onSubmit={saveConfig} className="mt-4">
             <fieldset disabled={busy || refreshing} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs text-cream/75">
-                Budget Note
+                Gift budget
                 <input
                   type="text"
                   value={budgetNote}
@@ -316,7 +319,7 @@ export function AdminDashboard() {
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-cream/75">
-                Reveal At (IST / Asia/Kolkata)
+                Open letters together (IST)
                 <input
                   type="datetime-local"
                   value={revealAtIst}
@@ -325,7 +328,7 @@ export function AdminDashboard() {
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-cream/75">
-                Algorithm Strategy
+                Matching rules
                 <select
                   value={strategy}
                   onChange={(e) =>
@@ -366,14 +369,14 @@ export function AdminDashboard() {
                   onChange={(e) => setJoinOpen(e.target.checked)}
                   className="accent-gold"
                 />
-                Join code open
+                Accept new members
               </label>
               <div className="sm:col-span-2 pt-1">
                 <button
                   type="submit"
                   className="rounded-lg bg-gold px-4 py-2 text-xs font-semibold text-night hover:bg-[#ffd472] disabled:opacity-50"
                 >
-                  Save Config
+                  Save settings
                 </button>
               </div>
             </fieldset>
@@ -386,8 +389,15 @@ export function AdminDashboard() {
               Run Draw
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-cream/65">
-              Runs the solver atomically for all active members. Zero pairings
-              are shown here.
+              Only active members take part. Pairings stay private.
+            </p>
+            <p className="mt-3 text-sm text-gold">
+              {data.event.reveal_at && Date.parse(data.event.reveal_at)>Date.now()
+                ? "Letters open " + formatUtcToIstDisplay(data.event.reveal_at)
+                : "Letters open immediately after the draw. Save a future meetup time first to keep them sealed."}
+            </p>
+            <p role="status" className="mt-2 text-xs text-cream/85">
+              {revealAtIst!==formatUtcToIstInput(data.event.reveal_at) && "The new time hasn’t been saved."}
             </p>
           </div>
           <div className="flex flex-col gap-2.5">
@@ -456,9 +466,9 @@ export function AdminDashboard() {
       <section className="rounded-2xl border border-cream/12 bg-surface p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-medium text-cream">
-            Blind Nudge List{" "}
+            Participants{" "}
             <span className="font-sans text-xs font-normal text-cream/60">
-              (Zero pairing data)
+              (pairings hidden)
             </span>
           </h2>
           <span className="text-[11px] text-gold/80 md:hidden">
