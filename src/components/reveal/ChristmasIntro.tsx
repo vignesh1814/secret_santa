@@ -170,70 +170,146 @@ export function ChristmasIntro({
       onFinish();
       return;
     }
+
     const box = back.getBoundingClientRect();
     const x = box.left + box.width / 2 - innerWidth / 2;
     const y = box.top + box.height / 2 - innerHeight / 2;
-    const fit =
-      "scale(" + box.width / innerWidth + "," + box.height / innerHeight + ")";
-    const center = "perspective(1350px) translate(" + x + "px," + y + "px) ";
-    const ease = "cubic-bezier(.23,.72,.26,1)";
-    const timing = { duration: 1820, fill: "both" as const };
+    const sx = box.width / Math.max(1, innerWidth);
+    const sy = box.height / Math.max(1, innerHeight);
+    const fit = `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    const center = `perspective(2200px) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) `;
+    const easeOut = "cubic-bezier(.22,.78,.28,1)";
+    const timing = { duration: 1450, fill: "both" as const };
+
+    // Prevent GPU compositor slicing/flicker between front & back faces at 90deg.
+    const prevFrontBackface = front.style.backfaceVisibility;
+    const prevBackBackface = back.style.backfaceVisibility;
+    const prevFrontWill = front.style.willChange;
+    const prevBackWill = back.style.willChange;
+    const prevFrontOrigin = front.style.transformOrigin;
+    const prevBackOrigin = back.style.transformOrigin;
+    front.style.backfaceVisibility = "hidden";
+    back.style.backfaceVisibility = "hidden";
+    front.style.willChange = "transform, opacity, filter";
+    back.style.willChange = "transform, opacity, filter";
+    front.style.transformOrigin = "50% 50%";
+    back.style.transformOrigin = "50% 50%";
+
+    // Phase 1 (0 -> 0.42): shrink full village greeting cleanly onto postcard frame.
+    // Phase 2 (0.42 -> 0.68): turn postcard edge-on to +90deg, then hide completely
+    // BEFORE the cream letter starts swinging in from -90deg (zero slicing!).
     const turn = front.animate(
       [
         {
-          transform:
-            "perspective(1350px) translate(0,0) rotateY(0deg) rotateZ(0deg) scale(1,1)",
-          offset: 0.14,
-          easing: ease,
+          transform: "perspective(2200px) translate3d(0, 0, 0) rotateZ(0deg) rotateY(0deg) scale(1, 1)",
+          filter: "brightness(1)",
+          opacity: 1,
+          visibility: "visible",
+          offset: 0,
         },
         {
-          transform: center + "rotateY(0deg) rotateZ(-5deg) " + fit,
-          offset: 0.49,
-          easing: "ease-in",
+          transform: "perspective(2200px) translate3d(0, 0, 0) rotateZ(0deg) rotateY(0deg) scale(1, 1)",
+          filter: "brightness(1)",
+          opacity: 1,
+          visibility: "visible",
+          offset: 0.08,
+          easing: easeOut,
         },
         {
-          transform: center + "rotateY(90deg) rotateZ(-2deg) " + fit,
-          offset: 0.72,
+          transform: `${center}rotateZ(-3deg) rotateY(0deg) ${fit}`,
+          filter: "brightness(0.96)",
+          opacity: 1,
+          visibility: "visible",
+          offset: 0.44,
+          easing: "cubic-bezier(.45,0,.78,.38)",
         },
-        { transform: center + "rotateY(90deg) rotateZ(-2deg) " + fit },
+        {
+          transform: `${center}rotateZ(-1deg) rotateY(89deg) ${fit}`,
+          filter: "brightness(0.68)",
+          opacity: 1,
+          visibility: "visible",
+          offset: 0.675,
+        },
+        {
+          transform: `${center}rotateZ(-1deg) rotateY(90deg) ${fit}`,
+          filter: "brightness(0.62)",
+          opacity: 0,
+          visibility: "hidden",
+          offset: 0.68,
+        },
+        {
+          transform: `${center}rotateZ(-1deg) rotateY(90deg) ${fit}`,
+          filter: "brightness(0.62)",
+          opacity: 0,
+          visibility: "hidden",
+          offset: 1,
+        },
       ],
       timing,
     );
+
+    // Phase 3 (0.68 -> 1.0): reveal cream letter from -90deg with subtle spring settle.
     const reverse = back.animate(
       [
         {
-          transform: "perspective(1350px) rotateY(-90deg) rotateZ(-2deg)",
+          transform: "perspective(2200px) rotateZ(-1deg) rotateY(-90deg)",
+          filter: "brightness(0.72)",
+          opacity: 0,
           visibility: "hidden",
+          offset: 0,
         },
         {
-          transform: "perspective(1350px) rotateY(-90deg) rotateZ(-2deg)",
+          transform: "perspective(2200px) rotateZ(-1deg) rotateY(-90deg)",
+          filter: "brightness(0.72)",
+          opacity: 0,
           visibility: "hidden",
-          offset: 0.719,
+          offset: 0.679,
         },
         {
-          transform: "perspective(1350px) rotateY(-90deg) rotateZ(-2deg)",
+          transform: "perspective(2200px) rotateZ(-1deg) rotateY(-89deg)",
+          filter: "brightness(0.74)",
+          opacity: 1,
           visibility: "visible",
-          offset: 0.72,
-          easing: ease,
+          offset: 0.68,
+          easing: "cubic-bezier(.16,.84,.28,1)",
         },
         {
-          transform: "perspective(1350px) rotateY(4deg) rotateZ(1deg)",
+          transform: "perspective(2200px) rotateZ(0.6deg) rotateY(3.5deg)",
+          filter: "brightness(1)",
+          opacity: 1,
           visibility: "visible",
-          offset: 0.94,
+          offset: 0.91,
+          easing: "ease-out",
         },
         {
-          transform: "perspective(1350px) rotateY(0deg) rotateZ(0deg)",
+          transform: "perspective(2200px) rotateZ(0deg) rotateY(0deg)",
+          filter: "brightness(1)",
+          opacity: 1,
           visibility: "visible",
+          offset: 1,
         },
       ],
       timing,
     );
-    reverse.onfinish = onFinish;
-    const timeout = window.setTimeout(onFinish, 2000);
+
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      onFinish();
+    };
+    reverse.onfinish = done;
+    const timeout = window.setTimeout(done, 1650);
     return () => {
       window.clearTimeout(timeout);
       turn.cancel();
       reverse.cancel();
+      front.style.backfaceVisibility = prevFrontBackface;
+      back.style.backfaceVisibility = prevBackBackface;
+      front.style.willChange = prevFrontWill;
+      back.style.willChange = prevBackWill;
+      front.style.transformOrigin = prevFrontOrigin;
+      back.style.transformOrigin = prevBackOrigin;
     };
   }, [opening, reduced, onFinish]);
 
